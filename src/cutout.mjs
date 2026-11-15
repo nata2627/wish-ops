@@ -1,0 +1,50 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const SCRIPT = join(ROOT, 'scripts', 'cutout.py');
+export const INSTALL_HINT = 'python3 -m venv .venv && .venv/bin/pip install "rembg[cpu]"';
+
+export class CutoutUnavailable extends Error {}
+
+export function findPython(env = process.env) {
+  if (env.WISH_OPS_PYTHON) return env.WISH_OPS_PYTHON;
+  const venv = join(ROOT, '.venv', 'bin', 'python');
+  return existsSync(venv) ? venv : 'python3';
+}
+
+function assertRembg(python) {
+  const probe = spawnSync(python, ['-c', 'import rembg'], { encoding: 'utf8' });
+  if (probe.error || probe.status !== 0) {
+    throw new CutoutUnavailable(
+      `--cutout needs rembg, which is not installed for ${python}.\n`
+      + `Install it once from the wish-ops folder:\n  ${INSTALL_HINT}\n`
+      + 'or point WISH_OPS_PYTHON at a Python that has rembg. The first run downloads the model (about 5 MB for u2netp).',
+    );
+  }
+}
+
+// images: {id: data URI}. Returns the same ids with PNG cutouts. Results are cached by input hash and model.
+export function cutoutImages(images, { model = 'u2netp', cacheDir = join('output', '.cutout'), python = findPython(), log = () => {} } = {}) {
+  const entries = Object.entries(images).filter(([, uri]) => uri);
+  if (!entries.length) return {};
+  assertRembg(python);
+  mkdirSync(cacheDir, { recursive: true });
+
+  const jobs = entries.map(([id, uri]) => {
+    const bytes = Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
+    const key = createHash('sha256').update(model).update(bytes).digest('hex').slice(0, 20);
+    return { id, bytes, src: join(cacheDir, `${key}.src`), out: join(cacheDir, `${key}.${model}.png`) };
+  });
+  const todo = jobs.filter((j) => !existsSync(j.out));
+  for (const j of todo) writeFileSync(j.src, j.bytes);
+  if (todo.length) {
+    const run = spawnSync(python, [SCRIPT, '--model', model, ...todo.flatMap((j) => [j.src, j.out])], { encoding: 'utf8', maxBuffer: 1 << 24 });
+    if (run.status !== 0) throw new Error(`background removal failed:\n${run.stderr.trim().split('\n').slice(-5).join('\n')}`);
+    log(`cutout: ${todo.length} image(s) with ${model}, ${jobs.length - todo.length} from cache`);
+  }
+  return Object.fromEntries(jobs.map((j) => [j.id, `data:image/png;base64,${readFileSync(j.out).toString('base64')}`]));
+}

@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { cutoutImages, CutoutUnavailable } from '../src/cutout.mjs';
+
+const CLI = new URL('../bin/wish-ops.mjs', import.meta.url).pathname;
+const EXAMPLE = new URL('../examples/wishlist.example.json', import.meta.url).pathname;
+const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+
+test('build writes HTML with embedded images and an A4-wide PDF', () => {
+  const out = mkdtempSync(join(tmpdir(), 'wish-ops-build-'));
+  const result = run(['build', EXAMPLE, '--out', out]);
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(join(out, 'wishlist.example.html'), 'utf8');
+  assert.equal(html.match(/class="piece"/g).length, 5);
+  assert.equal(html.match(/<img src="data:image\//g).length, 5);
+  assert.ok(!/<img src="http/.test(html));
+  const pdf = readFileSync(join(out, 'wishlist.example.pdf'));
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  // 210 x 384 mm in points
+  assert.match(pdf.toString('latin1'), /\/MediaBox \[0 0 595\.\d+ 1088\.\d+\]|\/MediaBox \[0 0 59[45]\.?\d* 108[89]\.?\d*\]/);
+});
+
+test('invalid wishlist exits with readable errors', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wish-ops-bad-'));
+  const file = join(dir, 'bad.json');
+  writeFileSync(file, JSON.stringify({ version: 1, title: 'x', locale: 'en', items: [{ id: 'a', name: 'A', price: 5 }] }));
+  const result = run(['build', file, '--out', dir]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /items\[0\]: missing field "checked_at"/);
+  assert.ok(!existsSync(join(dir, 'bad.html')));
+});
+
+test('--cutout without rembg names the install command', () => {
+  const out = mkdtempSync(join(tmpdir(), 'wish-ops-cut-'));
+  const result = run(['build', EXAMPLE, '--out', out, '--cutout', '--no-pdf'], { WISH_OPS_PYTHON: '/nonexistent/python3' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--cutout needs rembg/);
+  assert.match(result.stderr, /pip install "rembg\[cpu\]"/);
+  assert.throws(() => cutoutImages({ a: 'data:image/png;base64,AA' }, { python: '/nonexistent/python3' }), CutoutUnavailable);
+});

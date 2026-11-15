@@ -1,0 +1,8 @@
+{
+  "poster": {
+    "foot": "нажми на вещь, откроется магазин",
+    "foot_prices": "цены на {dates}",
+    "price_from": "от {price}",
+    "no_image": "нет фото"
+  }
+}

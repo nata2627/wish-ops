@@ -1,0 +1,8 @@
+{
+  "poster": {
+    "foot": "tap an item to open the store",
+    "foot_prices": "prices as of {dates}",
+    "price_from": "from {price}",
+    "no_image": "no photo"
+  }
+}

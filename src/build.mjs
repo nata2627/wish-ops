@@ -31,9 +31,22 @@ async function fetchImage(url, timeoutMs) {
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; wish-ops/0.1)', accept: 'image/avif,image/webp,image/png,image/jpeg,*/*' },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const type = (res.headers.get('content-type') ?? '').split(';')[0].trim();
-  if (!IMAGE_TYPES.has(type)) throw new Error(`not an image (${type || 'no content-type'})`);
-  return toDataUri(type, await res.arrayBuffer());
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const declared = (res.headers.get('content-type') ?? '').split(';')[0].trim();
+  // Some stores serve photos as application/octet-stream, so trust the bytes over the header.
+  const type = sniffImage(bytes) ?? (IMAGE_TYPES.has(declared) ? declared : null);
+  if (!type) throw new Error(`not an image (${declared || 'no content-type'})`);
+  return toDataUri(type, bytes);
+}
+
+export function sniffImage(bytes) {
+  const ascii = (start, end) => bytes.subarray(start, end).toString('latin1');
+  if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (ascii(0, 4) === 'GIF8') return 'image/gif';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  if (ascii(4, 8) === 'ftyp' && /^avi[fs]$/.test(ascii(8, 12))) return 'image/avif';
+  return null;
 }
 
 // Local files win over URLs; a URL that fails is reported and the poster shows a plate.

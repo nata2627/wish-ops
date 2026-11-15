@@ -42,3 +42,10 @@ test('--cutout without rembg names the install command', () => {
   assert.match(result.stderr, /pip install "rembg\[cpu\]"/);
   assert.throws(() => cutoutImages({ a: 'data:image/png;base64,AA' }, { python: '/nonexistent/python3' }), CutoutUnavailable);
 });
+
+test('image type is taken from the bytes', async () => {
+  const { sniffImage } = await import('../src/build.mjs');
+  assert.equal(sniffImage(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0])), 'image/jpeg');
+  assert.equal(sniffImage(Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1')), 'image/webp');
+  assert.equal(sniffImage(Buffer.from('<html>', 'latin1')), null);
+});

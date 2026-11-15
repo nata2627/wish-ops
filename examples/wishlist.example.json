@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "title": "Wishlist",
+  "owner_name": "Alex",
+  "currency_default": "EUR",
+  "locale": "en",
+  "theme": "sage-collage",
+  "items": [
+    {
+      "id": "fig-candle",
+      "name": "Fig candle",
+      "note": "Fictional item for the example",
+      "price": 32,
+      "currency": "EUR",
+      "store": "Example Brand",
+      "store_type": "brand",
+      "url": "https://example.com/products/fig-candle",
+      "image_file": "images/candle.png",
+      "checked_at": "2026-11-14",
+      "price_source": "markup"
+    },
+    {
+      "id": "dotted-mug",
+      "name": "Dotted ceramic mug",
+      "price": 18.5,
+      "currency": "EUR",
+      "store": "Example Market",
+      "store_type": "marketplace",
+      "url": "https://example.com/item/dotted-mug",
+      "image_file": "images/mug.png",
+      "checked_at": "2026-11-14",
+      "price_source": "markup",
+      "offers": [
+        { "store": "Example Market", "url": "https://example.com/item/dotted-mug", "price": 18.5, "currency": "EUR", "availability": "in stock", "condition": "new", "checked_at": "2026-11-14" },
+        { "store": "Other Example Shop", "url": "https://example.org/mug", "price": 21, "currency": "EUR", "availability": "in stock", "condition": "new", "checked_at": "2026-11-13" }
+      ]
+    },
+    {
+      "id": "film-camera",
+      "name": "Point-and-shoot film camera",
+      "note": "Used is fine if it was tested",
+      "price": null,
+      "price_min": 90,
+      "price_max": 140,
+      "currency": "EUR",
+      "store": "Example Flea",
+      "store_type": "secondhand",
+      "url": "https://example.com/listing/film-camera",
+      "image_file": "images/camera.png",
+      "checked_at": "2026-11-12",
+      "price_source": "page_text"
+    },
+    {
+      "id": "wool-scarf",
+      "name": "Striped wool scarf",
+      "price": 55,
+      "currency": "EUR",
+      "store": "telegram",
+      "store_type": "telegram",
+      "contact": "https://example.com/telegram-shop",
+      "url": "https://example.com/telegram-shop/post/42",
+      "image_file": "images/scarf.png",
+      "checked_at": "2026-11-13",
+      "price_source": "post"
+    },
+    {
+      "id": "small-watch",
+      "name": "Small vintage watch",
+      "note": "Leather strap, gold case",
+      "price": null,
+      "store": "Example Vintage",
+      "store_type": "other",
+      "url": "https://example.com/watch",
+      "image_file": "images/watch.png"
+    }
+  ]
+}

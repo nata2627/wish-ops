@@ -4,7 +4,7 @@ import { build, readWishlist, WishlistError } from '../src/build.mjs';
 import { CutoutUnavailable } from '../src/cutout.mjs';
 
 const USAGE = `Usage:
-  wish-ops build <wishlist.json> [--out dir] [--layout 6|9|12|16] [--cutout [--model u2netp|u2net]] [--no-pdf]
+  wish-ops build <wishlist.json> [--out dir] [--layout 6|9|12|16] [--cutout [--model u2net|u2netp]] [--no-pdf]
   wish-ops validate <wishlist.json>`;
 
 const { positionals, values } = parseArgs({
@@ -14,7 +14,7 @@ const { positionals, values } = parseArgs({
     layout: { type: 'string' },
     'no-pdf': { type: 'boolean', default: false },
     cutout: { type: 'boolean', default: false },
-    model: { type: 'string', default: 'u2netp' },
+    model: { type: 'string', default: 'u2net' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -30,6 +30,7 @@ try {
     await readWishlist(file);
     console.log(`${file}: valid`);
   } else if (command === 'build') {
+    if (!['u2net', 'u2netp'].includes(values.model)) throw new Error(`--model must be u2net or u2netp, got "${values.model}"`);
     const layout = values.layout ? Number(values.layout) : undefined;
     const result = await build(file, { out: values.out, layout, pdf: !values['no-pdf'], cutout: values.cutout, model: values.model });
     console.log(Object.values(result).join('\n'));

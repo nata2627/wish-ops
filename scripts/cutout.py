@@ -1,6 +1,6 @@
 """Remove image backgrounds with rembg.
 
-Usage: cutout.py --model u2netp IN OUT [IN OUT ...]
+Usage: cutout.py --model u2net IN OUT [IN OUT ...]
 Prints one JSON line per image with the time it took, then a summary line with peak memory.
 """
 import argparse
@@ -18,7 +18,7 @@ except ImportError:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="u2netp")
+    parser.add_argument("--model", default="u2net")
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
     if len(args.paths) % 2:

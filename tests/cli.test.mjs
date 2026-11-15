@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cutoutImages, CutoutUnavailable } from '../src/cutout.mjs';
+import { cutoutImages, CutoutUnavailable, findPython } from '../src/cutout.mjs';
 
 const CLI = new URL('../bin/wish-ops.mjs', import.meta.url).pathname;
 const EXAMPLE = new URL('../examples/wishlist.example.json', import.meta.url).pathname;
@@ -48,4 +48,15 @@ test('image type is taken from the bytes', async () => {
   assert.equal(sniffImage(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0])), 'image/jpeg');
   assert.equal(sniffImage(Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1')), 'image/webp');
   assert.equal(sniffImage(Buffer.from('<html>', 'latin1')), null);
+});
+
+const hasRembg = spawnSync(findPython(), ['-c', 'import rembg'], { encoding: 'utf8' }).status === 0;
+
+test('--cutout turns a photo into a PNG with transparency', { skip: !hasRembg && 'rembg is not installed' }, () => {
+  const out = mkdtempSync(join(tmpdir(), 'wish-ops-cutout-'));
+  const png = readFileSync(new URL('../examples/images/mug.png', import.meta.url));
+  const result = cutoutImages({ mug: `data:image/png;base64,${png.toString('base64')}` }, { model: 'u2netp', cacheDir: out });
+  assert.match(result.mug, /^data:image\/png;base64,/);
+  // PNG color type 6 is RGBA.
+  assert.equal(Buffer.from(result.mug.split(',')[1], 'base64')[25], 6);
 });

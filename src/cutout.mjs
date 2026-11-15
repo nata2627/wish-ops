@@ -22,13 +22,13 @@ function assertRembg(python) {
     throw new CutoutUnavailable(
       `--cutout needs rembg, which is not installed for ${python}.\n`
       + `Install it once from the wish-ops folder:\n  ${INSTALL_HINT}\n`
-      + 'or point WISH_OPS_PYTHON at a Python that has rembg. The first run downloads the model (about 5 MB for u2netp).',
+      + 'or point WISH_OPS_PYTHON at a Python that has rembg. The first run downloads the model: 176 MB for u2net, 4.6 MB for --model u2netp.',
     );
   }
 }
 
 // images: {id: data URI}. Returns the same ids with PNG cutouts. Results are cached by input hash and model.
-export function cutoutImages(images, { model = 'u2netp', cacheDir = join('output', '.cutout'), python = findPython(), log = () => {} } = {}) {
+export function cutoutImages(images, { model = 'u2net', cacheDir = join('output', '.cutout'), python = findPython(), log = () => {} } = {}) {
   const entries = Object.entries(images).filter(([, uri]) => uri);
   if (!entries.length) return {};
   assertRembg(python);

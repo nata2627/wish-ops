@@ -75,11 +75,43 @@ function loadTheme(name) {
 // Relative image_file paths only make sense for a file loaded from this site, like the example.
 let imageBase = null;
 
-function imagesFor(wishlist) {
+function linkedImages(wishlist) {
   if (!imageBase) return {};
   return Object.fromEntries(wishlist.items
     .filter((item) => item.image_file && !item.image_url)
     .map((item) => [item.id, new URL(item.image_file, imageBase).href]));
+}
+
+// Photos that failed in the browser, by address, so a changed link gets another try.
+const broken = new Set();
+// Photos picked on this page, by item id. They live in memory only and never go into a link.
+const uploads = new Map();
+
+function posterImages(wishlist) {
+  const images = linkedImages(wishlist);
+  for (const item of wishlist.items) {
+    const src = images[item.id] ?? item.image_url;
+    if (uploads.has(item.id)) images[item.id] = uploads.get(item.id);
+    else if (src && broken.has(src)) images[item.id] = null;
+  }
+  return images;
+}
+
+function showMissing(wishlist, images) {
+  const box = $('#missing');
+  const items = wishlist.items.filter((item) => uploads.has(item.id) || !(item.id in images ? images[item.id] : item.image_url));
+  box.hidden = items.length === 0;
+  box.querySelector('ul').replaceChildren(...items.map((item) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = item.name;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.item = item.id;
+    button.textContent = uploads.has(item.id) ? ui().replace_photo : ui().add_photo;
+    li.append(name, button);
+    return li;
+  }));
 }
 
 // The poster that is on screen and valid; print and share act on it.
@@ -158,13 +190,16 @@ async function update() {
     return;
   }
   if (current !== generation) return;
-  const html = render(wishlist, { theme, strings: strings[wishlist.locale].poster, images: imagesFor(wishlist) });
+  const images = posterImages(wishlist);
+  const html = render(wishlist, { theme, strings: strings[wishlist.locale].poster, images });
   showErrors([]);
+  showMissing(wishlist, images);
   showPoster(html, wishlist);
 }
 
 async function openShared() {
   imageBase = null;
+  uploads.clear();
   try {
     input.value = JSON.stringify(await decodeShare(location.hash), null, 2);
   } catch {
@@ -191,6 +226,52 @@ frame.addEventListener('load', () => {
   observer = new ResizeObserver(fitFrame);
   observer.observe(doc.body);
   fitFrame();
+  // The frame runs no scripts, so failed images are found from here once it has loaded.
+  const failed = [...doc.querySelectorAll('.frame img')]
+    .filter((img) => img.complete && img.naturalWidth === 0 && !img.src.startsWith('data:'))
+    .map((img) => img.getAttribute('src'));
+  if (failed.length) {
+    failed.forEach((src) => broken.add(src));
+    update();
+  }
+});
+
+const MAX_SIDE = 1200;
+
+// Large phone photos are scaled down so the page stays responsive and printing stays fast.
+async function readPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  // PNG keeps the transparency of cut out photos.
+  return file.type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+}
+
+let photoTarget = null;
+const photoInput = $('#photo-input');
+
+$('#missing').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-item]');
+  if (!button) return;
+  photoTarget = button.dataset.item;
+  photoInput.value = '';
+  photoInput.click();
+});
+
+photoInput.addEventListener('change', async () => {
+  const [file] = photoInput.files;
+  if (!file || !photoTarget) return;
+  try {
+    uploads.set(photoTarget, await readPhoto(file));
+  } catch {
+    showErrors([fill(ui().photo_failed, { file: file.name })]);
+    return;
+  }
+  update();
 });
 
 let timer;
@@ -210,12 +291,14 @@ $('#example').addEventListener('click', async () => {
     return;
   }
   imageBase = EXAMPLE;
+  uploads.clear();
   update();
 });
 
 $('#clear').addEventListener('click', () => {
   input.value = '';
   imageBase = null;
+  uploads.clear();
   update();
   input.focus();
 });
@@ -224,7 +307,7 @@ $('#print').addEventListener('click', () => frame.contentWindow.print());
 
 $('#share').addEventListener('click', async () => {
   // Photos given as files next to the example become links, so friends see them too.
-  const images = imagesFor(shown);
+  const images = linkedImages(shown);
   const items = shown.items.map((item) => (images[item.id] ? { ...item, image_url: images[item.id] } : item));
   const url = new URL(location.href);
   url.hash = await encodeShare({ ...shown, items });
@@ -241,7 +324,7 @@ $('#share').addEventListener('click', async () => {
     status = fill(ui().share_select, { length: link.length });
   }
   if (link.length > MESSENGER_LIMIT) status += ` ${fill(ui().share_long, { limit: MESSENGER_LIMIT })}`;
-  if (shown.items.some((item) => item.image_url?.startsWith('data:'))) status += ` ${ui().share_no_files}`;
+  if (uploads.size || shown.items.some((item) => item.image_url?.startsWith('data:'))) status += ` ${ui().share_no_files}`;
   $('#share-status').textContent = status;
 });
 

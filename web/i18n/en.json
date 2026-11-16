@@ -24,6 +24,10 @@
     "share_long": "Longer than a Telegram message ({limit}), send it by email or as a note.",
     "share_no_files": "Photos uploaded on this page are not in the link.",
     "share_broken": "This link is damaged or cut off. Ask for the link again.",
-    "edit_copy": "Edit a copy"
+    "edit_copy": "Edit a copy",
+    "missing_title": "These items have no photo. You can add your own, it stays on this device:",
+    "add_photo": "Add photo",
+    "replace_photo": "Change photo",
+    "photo_failed": "could not read {file} as an image"
   }
 }

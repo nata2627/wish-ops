@@ -248,3 +248,35 @@ test('editing the JSON hides a link that no longer matches', async () => {
     await close();
   }
 });
+
+test('a photo that fails becomes a plate and can be replaced by an upload', async () => {
+  const { page, problems, close } = await open();
+  try {
+    await paste(page, wishlist({ items: [
+      { id: 'mug', name: 'Mug', image_url: `${base}no-such-photo.png` },
+      { id: 'lamp', name: 'Lamp' },
+      { id: 'candle', name: 'Candle', image_url: new URL('../examples/images/candle.png', base).href },
+    ] }));
+    await page.waitForSelector('#missing:not([hidden])');
+    assert.equal(await poster(page).locator('.plate').count(), 2);
+    assert.equal(await poster(page).locator('.frame img').count(), 1);
+    assert.deepEqual(await page.locator('#missing li span').allTextContents(), ['Mug', 'Lamp']);
+
+    const chooser = page.waitForEvent('filechooser');
+    await page.click('#missing button[data-item="mug"]');
+    await (await chooser).setFiles(new URL('../examples/images/mug.png', import.meta.url).pathname);
+    await poster(page).locator('[data-id="mug"] img').waitFor();
+    const mug = poster(page).locator('[data-id="mug"] img');
+    assert.match(await mug.getAttribute('src'), /^data:image\/png;base64,/);
+    assert.ok(await mug.evaluate((img) => img.naturalWidth > 0));
+    assert.equal(await poster(page).locator('.plate').count(), 1);
+    assert.equal(await page.textContent('#missing button[data-item="mug"]'), 'Change photo');
+
+    await page.click('#share');
+    await page.waitForSelector('#share-box:not([hidden])');
+    assert.match(await page.textContent('#share-status'), /not in the link/);
+    assert.deepEqual(problems, []);
+  } finally {
+    await close();
+  }
+});

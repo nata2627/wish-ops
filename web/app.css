@@ -115,7 +115,17 @@ textarea {
 .share-box p { margin: 0; font-size: 13px; color: var(--muted); }
 #edit-copy { display: none; }
 .viewing #edit-copy { display: inline-block; }
-.viewing .editor, .viewing .hint { display: none; }
+.missing {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.missing p { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.missing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.missing li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.missing li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.missing button { flex: none; padding: 3px 12px; font-size: 13px; }
+.viewing .editor, .viewing .hint, .viewing .missing { display: none; }
 .viewing .layout { grid-template-columns: minmax(0, 1fr); max-width: calc(210mm + 32px); }
 .hint { margin: 0; color: var(--muted); font-size: 13px; }
 .empty {

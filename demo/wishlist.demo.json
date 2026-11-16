@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "title": "Wishlist",
+  "currency_default": "EUR",
+  "locale": "en",
+  "theme": "sage-collage",
+  "items": [
+    {
+      "id": "film-camera",
+      "name": "Point-and-shoot film camera",
+      "price": 89,
+      "currency": "EUR",
+      "store": "Example Flea",
+      "store_type": "secondhand",
+      "url": "https://example.com/film-camera",
+      "image_file": "images/film-camera.jpg",
+      "checked_at": "2026-11-12",
+      "price_source": "markup"
+    },
+    {
+      "id": "headphones",
+      "name": "Wireless headphones",
+      "price": 59,
+      "currency": "EUR",
+      "store": "Example Market",
+      "store_type": "marketplace",
+      "url": "https://example.com/headphones",
+      "image_file": "images/headphones.jpg",
+      "checked_at": "2026-11-13",
+      "price_source": "markup"
+    },
+    {
+      "id": "brown-mug",
+      "name": "Matte espresso mugs, set of two",
+      "price": 24,
+      "currency": "EUR",
+      "store": "Example Ceramics",
+      "store_type": "brand",
+      "url": "https://example.com/brown-mug",
+      "image_file": "images/brown-mug.jpg",
+      "checked_at": "2026-11-14",
+      "price_source": "markup"
+    },
+    {
+      "id": "jar-candle",
+      "name": "Milk candle in a glass jar",
+      "price": 18,
+      "currency": "EUR",
+      "store": "telegram",
+      "store_type": "telegram",
+      "url": "https://example.com/jar-candle",
+      "image_file": "images/jar-candle.jpg",
+      "checked_at": "2026-11-15",
+      "price_source": "post",
+      "contact": "https://example.com/telegram-shop"
+    },
+    {
+      "id": "sunglasses",
+      "name": "Round metal sunglasses",
+      "price": 35,
+      "currency": "EUR",
+      "store": "Example Optics",
+      "store_type": "brand",
+      "url": "https://example.com/sunglasses",
+      "image_file": "images/sunglasses.jpg",
+      "checked_at": "2026-11-12",
+      "price_source": "markup"
+    },
+    {
+      "id": "old-book",
+      "name": "Old hardcover book",
+      "price": null,
+      "currency": "EUR",
+      "store": "Example Books",
+      "store_type": "secondhand",
+      "url": "https://example.com/old-book",
+      "image_file": "images/old-book.jpg"
+    },
+    {
+      "id": "vinyl-records",
+      "name": "Two jazz records",
+      "price": 42,
+      "currency": "EUR",
+      "store": "Example Records",
+      "store_type": "secondhand",
+      "url": "https://example.com/vinyl-records",
+      "image_file": "images/vinyl-records.jpg",
+      "checked_at": "2026-11-14",
+      "price_source": "markup"
+    },
+    {
+      "id": "smartwatch",
+      "name": "Smartwatch with a grey strap",
+      "price": 199,
+      "currency": "EUR",
+      "store": "Example Market",
+      "store_type": "marketplace",
+      "url": "https://example.com/smartwatch",
+      "image_file": "images/smartwatch.jpg",
+      "checked_at": "2026-11-15",
+      "price_source": "markup"
+    },
+    {
+      "id": "lantern",
+      "name": "Small white lantern",
+      "price": 16,
+      "currency": "EUR",
+      "store": "Example Home",
+      "store_type": "brand",
+      "url": "https://example.com/lantern",
+      "image_file": "images/lantern.jpg",
+      "checked_at": "2026-11-12",
+      "price_source": "markup"
+    },
+    {
+      "id": "camera-lens",
+      "name": "50 mm manual lens",
+      "price": 75,
+      "currency": "EUR",
+      "store": "Example Flea",
+      "store_type": "secondhand",
+      "url": "https://example.com/camera-lens",
+      "image_file": "images/camera-lens.jpg",
+      "checked_at": "2026-11-13",
+      "price_source": "markup"
+    },
+    {
+      "id": "stone-vase",
+      "name": "Tall onyx vase",
+      "price": 64,
+      "currency": "EUR",
+      "store": "Example Home",
+      "store_type": "brand",
+      "url": "https://example.com/stone-vase",
+      "image_file": "images/stone-vase.jpg",
+      "checked_at": "2026-11-14",
+      "price_source": "markup"
+    },
+    {
+      "id": "basil-pot",
+      "name": "Fresh basil plant",
+      "price": 7.5,
+      "currency": "EUR",
+      "store": "Example Garden",
+      "store_type": "other",
+      "url": "https://example.com/basil-pot",
+      "image_file": "images/basil-pot.jpg",
+      "checked_at": "2026-11-15",
+      "price_source": "markup"
+    }
+  ]
+}

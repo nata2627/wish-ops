@@ -10,9 +10,12 @@ const minimal = () => ({
   items: [{ id: 'mug', name: 'Mug', price: 12, currency: 'EUR', checked_at: '2026-11-15' }],
 });
 
-for (const file of readdirSync(new URL('../examples/', import.meta.url)).filter((f) => f.endsWith('.json'))) {
-  test(`example ${file} is valid`, () => {
-    const data = JSON.parse(readFileSync(new URL(`../examples/${file}`, import.meta.url), 'utf8'));
+const samples = ['examples', 'demo'].flatMap((dir) =>
+  readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => `${dir}/${f}`));
+
+for (const file of samples) {
+  test(`${file} is valid`, () => {
+    const data = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
     assert.deepEqual(validateWishlist(data), { ok: true, errors: [] });
   });
 }

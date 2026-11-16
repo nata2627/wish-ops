@@ -67,7 +67,7 @@ Work through the list in batches of 3 to 5 wishes so the user is not flooded. If
 When every wish is `chosen` or `skipped`:
 
 1. Write `wishlist.json` in the user's working folder. Ask for a title only if the user did not give one; default is the word "Wishlist" in the poster language.
-2. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire.
+2. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire. Prefer a plain photo of the item: marketplace cards often open with an infographic (big text, icons, badges), so take the next photo from the page when the first one has text on it.
 3. Validate, then render a preview:
    ```bash
    node "$WISH_OPS/bin/wish-ops.mjs" validate wishlist.json

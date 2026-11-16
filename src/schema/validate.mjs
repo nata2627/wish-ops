@@ -79,12 +79,75 @@ export function validateWishlist(data) {
   return { ok: false, errors: [...new Set(errors)] };
 }
 
+// Engines word JSON.parse errors differently and Safari gives no position at all,
+// so the offset of the first syntax error is found here. Only called after JSON.parse failed.
+export function jsonErrorOffset(text) {
+  let i = 0;
+  const fail = () => { throw i; };
+  const space = () => { while (/[ \t\n\r]/.test(text[i] ?? '')) i++; };
+  const literal = (word) => { if (text.startsWith(word, i)) i += word.length; else fail(); };
+  const string = () => {
+    if (text[i] !== '"') fail();
+    i++;
+    while (i < text.length && text[i] !== '"') {
+      if (text.charCodeAt(i) < 0x20) fail();
+      if (text[i] === '\\') {
+        i++;
+        if (text[i] === 'u') {
+          if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 1, i + 5))) fail();
+          i += 4;
+        } else if (!'"\\/bfnrt'.includes(text[i] ?? 'x')) fail();
+      }
+      i++;
+    }
+    if (i >= text.length) fail();
+    i++;
+  };
+  const number = () => {
+    const match = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(text.slice(i));
+    if (!match) fail();
+    i += match[0].length;
+  };
+  const list = (close, entry) => {
+    i++;
+    space();
+    if (text[i] === close) { i++; return; }
+    for (;;) {
+      entry();
+      space();
+      if (text[i] === close) { i++; return; }
+      if (text[i] !== ',') fail();
+      i++;
+      space();
+    }
+  };
+  const value = () => {
+    space();
+    const c = text[i];
+    if (c === '{') list('}', () => { string(); space(); if (text[i] !== ':') fail(); i++; value(); });
+    else if (c === '[') list(']', value);
+    else if (c === '"') string();
+    else if (c === 't') literal('true');
+    else if (c === 'f') literal('false');
+    else if (c === 'n') literal('null');
+    else number();
+  };
+  try {
+    value();
+    space();
+    if (i < text.length) fail();
+    return null;
+  } catch (offset) {
+    return offset;
+  }
+}
+
 export function parseWishlist(text) {
   try {
     return { ok: true, data: JSON.parse(text) };
   } catch (err) {
-    const pos = Number(/position (\d+)/.exec(err.message)?.[1]);
-    if (Number.isNaN(pos)) return { ok: false, errors: [`not valid JSON: ${err.message}`] };
+    const pos = jsonErrorOffset(text);
+    if (pos === null) return { ok: false, errors: [`not valid JSON: ${err.message}`] };
     const before = text.slice(0, pos).split('\n');
     const line = before.length;
     const column = before.at(-1).length + 1;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { validateWishlist, parseWishlist } from '../src/schema/validate.mjs';
+import { jsonErrorOffset, validateWishlist, parseWishlist } from '../src/schema/validate.mjs';
 
 const minimal = () => ({
   version: 1,
@@ -92,4 +92,23 @@ test('length limits count characters, not UTF-16 units', () => {
   assert.equal(validateWishlist(data).ok, true);
   data.items[0].name += '\u{1F381}';
   assert.deepEqual(validateWishlist(data).errors, ['items[0].name: too long, at most 160 characters']);
+});
+
+test('the JSON error offset points at the first bad character in every engine', () => {
+  const cases = [
+    ['{\n  "title": "x",\n}', 18],
+    ['{"a": [1, 2,]}', 12],
+    ['{"a" 1}', 5],
+    ['{"a": tru}', 6],
+    ['{"a": "x}', 9],
+    ['[1, 2', 5],
+    ['{"a": 01}', 7],
+    ['{"a": "\\q"}', 8],
+    ['{} x', 3],
+    ['', 0],
+    ['{"a": "line\nbreak"}', 11],
+    ["{'a': 1}", 1],
+  ];
+  for (const [text, offset] of cases) assert.equal(jsonErrorOffset(text), offset, JSON.stringify(text));
+  assert.equal(jsonErrorOffset('{"a": [1, {"b": null}], "c": -1.5e3, "d": "\\u00e9"}'), null);
 });

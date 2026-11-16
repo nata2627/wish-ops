@@ -1,0 +1,296 @@
+// Reads name, price, currency, availability and photo from a store page.
+// Only what the page states in markup or in a seller's post is returned: a price that
+// cannot be tied to one of those comes back as null with a reason, never as a guess.
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+export function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
+    if (code[0] === '#') return String.fromCodePoint(code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
+    return ENTITIES[code.toLowerCase()] ?? match;
+  });
+}
+
+const stripTags = (html) => decodeEntities(html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t ]+/g, ' ').trim();
+
+function attributes(tag) {
+  const attrs = {};
+  for (const [, name, , value = ''] of tag.matchAll(/([\w:-]+)(\s*=\s*"([^"]*)"|\s*=\s*'([^']*)')?/g)) attrs[name.toLowerCase()] = decodeEntities(value);
+  return attrs;
+}
+
+function metaTags(html) {
+  const meta = {};
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = attributes(tag);
+    const key = attrs.property ?? attrs.name ?? attrs.itemprop;
+    if (key && attrs.content !== undefined && !(key in meta)) meta[key.toLowerCase()] = attrs.content.replace(/\s+/g, ' ').trim();
+  }
+  return meta;
+}
+
+const asArray = (value) => (value === undefined || value === null ? [] : Array.isArray(value) ? value : [value]);
+const typeOf = (node) => asArray(node?.['@type']).map(String);
+
+function jsonLdNodes(html) {
+  const nodes = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    nodes.push(node);
+    walk(node['@graph']);
+  };
+  for (const [, body] of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      walk(JSON.parse(body.trim()));
+    } catch {
+      // A broken block on a store page is common and says nothing about the others.
+    }
+  }
+  return nodes;
+}
+
+// Russian words in patterns are escaped so this file stays in English.
+// RUR is the pre-1998 code that some Russian shop engines still print.
+const CURRENCY_ALIASES = { RUR: 'RUB' };
+const SYMBOLS = [
+  [/₽|\u0440\u0443\u0431\.?|(?<!\p{L})\u0440\.(?!\p{L})|\brub\b/iu, 'RUB'],
+  [/€|\beur\b/i, 'EUR'],
+  [/£|\bgbp\b/i, 'GBP'],
+  [/\$|\busd\b/i, 'USD'],
+];
+
+export function normalizeCurrency(value) {
+  if (!value) return null;
+  const text = String(value).trim();
+  if (/^[A-Za-z]{3}$/.test(text)) return CURRENCY_ALIASES[text.toUpperCase()] ?? text.toUpperCase();
+  return SYMBOLS.find(([re]) => re.test(text))?.[1] ?? null;
+}
+
+const SCHEMA_WORDS = {
+  InStock: 'in stock', InStoreOnly: 'in store only', OnlineOnly: 'in stock', LimitedAvailability: 'limited',
+  OutOfStock: 'out of stock', SoldOut: 'sold out', Discontinued: 'discontinued', PreOrder: 'preorder',
+  PreSale: 'preorder', BackOrder: 'backorder', NewCondition: 'new', UsedCondition: 'used',
+  RefurbishedCondition: 'refurbished', DamagedCondition: 'damaged',
+};
+const schemaWord = (value) => {
+  if (!value) return null;
+  const key = String(value).split('/').pop();
+  return SCHEMA_WORDS[key] ?? null;
+};
+
+function parseAmount(value) {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/[\s ]/g, '');
+  // "1.234,50" and "1,234.50": the last separator followed by 1 or 2 digits is the decimal one.
+  const match = text.match(/^\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?$|^\d+(?:[.,]\d{1,2})?$/);
+  if (!match) return null;
+  const decimal = text.match(/[.,](\d{1,2})$/);
+  const whole = (decimal ? text.slice(0, -decimal[0].length) : text).replace(/[.,]/g, '');
+  return Number(decimal ? `${whole}.${decimal[1]}` : whole);
+}
+
+function offersOf(product) {
+  const offers = [];
+  const collect = (offer) => {
+    for (const item of asArray(offer)) {
+      if (typeOf(item).includes('AggregateOffer')) {
+        if (item.offers) collect(item.offers);
+        else offers.push({ low: item.lowPrice, high: item.highPrice, currency: item.priceCurrency, availability: item.availability });
+      } else if (item && typeof item === 'object') {
+        const spec = asArray(item.priceSpecification)[0];
+        offers.push({ price: item.price ?? spec?.price, currency: item.priceCurrency ?? spec?.priceCurrency, availability: item.availability, condition: item.itemCondition });
+      }
+    }
+  };
+  collect(product.offers);
+  if (!offers.length) for (const variant of asArray(product.hasVariant)) collect(variant.offers);
+  return offers;
+}
+
+// Shops list thumbnails first (Shopify: ?width=100); without the size parameters the CDN serves the original.
+const firstImage = (value) => {
+  const image = asArray(value)[0];
+  const link = typeof image === 'string' ? image : image?.url ?? image?.contentUrl ?? null;
+  return link?.replace(/([?&])(width|height)=\d+&?/g, '$1').replace(/[?&]$/, '') ?? null;
+};
+
+function priceFields(amounts, currency) {
+  const prices = [...new Set(amounts.filter((a) => a !== null))].sort((a, b) => a - b);
+  if (!prices.length) return null;
+  if (prices.length === 1) return { price: prices[0], currency };
+  return { price: null, price_min: prices[0], price_max: prices.at(-1), currency };
+}
+
+function fromJsonLd(nodes) {
+  const product = nodes.find((n) => typeOf(n).includes('Product') && n.offers)
+    ?? nodes.find((n) => typeOf(n).includes('ProductGroup'))
+    ?? nodes.find((n) => typeOf(n).includes('Product'));
+  if (!product) return null;
+  const offers = offersOf(product);
+  const currencies = [...new Set(offers.map((o) => normalizeCurrency(o.currency)).filter(Boolean))];
+  const amounts = offers.flatMap((o) => (o.low !== undefined ? [parseAmount(o.low), parseAmount(o.high)] : [parseAmount(o.price)]));
+  const result = {
+    name: product.name ? decodeEntities(String(product.name)).trim() : null,
+    image_url: firstImage(product.image) ?? firstImage(asArray(product.hasVariant)[0]?.image),
+    availability: schemaWord(offers.find((o) => schemaWord(o.availability) === 'in stock')?.availability ?? offers[0]?.availability),
+    condition: schemaWord(offers[0]?.condition),
+  };
+  if (currencies.length > 1) return { ...result, reason: `offers in several currencies: ${currencies.join(', ')}` };
+  const prices = priceFields(amounts, currencies[0] ?? null);
+  return prices ? { ...result, ...prices } : { ...result, reason: 'product markup has no price' };
+}
+
+function fromMicrodata(html, text) {
+  const price = html.match(/itemprop=["']price["'][^>]*content=["']([^"']+)["']|content=["']([^"']+)["'][^>]*itemprop=["']price["']/i);
+  if (!price) return null;
+  const amount = parseAmount(price[1] ?? price[2]);
+  if (amount === null) return null;
+  const currencyTag = html.match(/itemprop=["']priceCurrency["'][^>]*content=["']([^"']+)["']/i);
+  return { price: amount, currency: normalizeCurrency(currencyTag?.[1]) ?? currencyNear(text, amount) };
+}
+
+// For markup that gives the amount but not the currency: the same amount written
+// next to a currency sign in the visible text.
+function currencyNear(text, amount) {
+  const whole = String(Math.trunc(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '[\\s., ]?');
+  const match = text.match(new RegExp(`(?<![\\d.,])${whole}(?:[.,]\\d{1,2})?\\s?(€|\\$|£|₽|\u0440\u0443\u0431|eur|usd|gbp|rub)|(€|\\$|£)\\s?${whole}(?![\\d])`, 'i'));
+  return match ? normalizeCurrency(match[1] ?? match[2]) : null;
+}
+
+function fromOpenGraph(meta) {
+  const amount = parseAmount(meta['product:price:amount'] ?? meta['og:price:amount']);
+  if (amount === null) return null;
+  return { price: amount, currency: normalizeCurrency(meta['product:price:currency'] ?? meta['og:price:currency']) };
+}
+
+const BLOCK_TITLES = /not a robot|captcha|are you (a )?human|access denied|attention required|just a moment|verify you are|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
+
+export function detectBlock(html) {
+  const title = stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  if (BLOCK_TITLES.test(title)) return `the store showed a check page ("${title}")`;
+  return null;
+}
+
+const SHIPPING_WORDS = /\u0434\u043e\u0441\u0442\u0430\u0432\u043a|\u043e\u0442\u043f\u0440\u0430\u0432\u043a|\u043f\u0435\u0440\u0435\u0441\u044b\u043b|shipping|delivery|postage|versand|livraison|envío/i;
+const PRICE_WORDS = /\u0446\u0435\u043d\u0430|\u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c|price|preis|prix|precio|prezzo/i;
+const POST_PRICE = /(\d[\d\s ]{0,9}(?:[.,]\d{1,2})?)\s?(₽|\u0440\u0443\u0431\.?|\u0440\.(?!\p{L})|€|\$|£|eur|usd|rub)|(€|\$|£)\s?(\d[\d\s ]{0,9}(?:[.,]\d{1,2})?)/giu;
+
+// Sellers write the item price and the shipping price in one post, often on
+// neighboring lines. Amounts after a shipping word on the same line, and on the
+// line right after it, are shipping; if some line says "price", only such lines count.
+export function pricesInPost(text) {
+  const lines = text.split(/\n|(?<=[.!?])\s/).map((line) => {
+    const shipping = line.search(SHIPPING_WORDS);
+    const kept = shipping === -1 ? line : line.slice(0, shipping);
+    const amounts = [...kept.matchAll(POST_PRICE)]
+      .map((m) => ({ amount: parseAmount((m[1] ?? m[4]).trim()), currency: normalizeCurrency(m[2] ?? m[3]) }))
+      .filter((p) => p.amount !== null && p.amount > 0);
+    return { amounts, labeled: PRICE_WORDS.test(kept), shipping: shipping !== -1 };
+  });
+  const labeled = lines.filter((l) => l.labeled && l.amounts.length);
+  if (labeled.length) return labeled.flatMap((l) => l.amounts);
+  return lines.filter((l, i) => !lines[i - 1]?.shipping).flatMap((l) => l.amounts);
+}
+
+function telegramPost(html, url) {
+  const id = url.match(/t\.me\/(?:s\/)?([\w]+)\/(\d+)/);
+  const blocks = html.split(/(?=<div class="tgme_widget_message_wrap)/).slice(1);
+  const block = (id && blocks.find((b) => b.includes(`data-post="${id[1]}/${id[2]}"`))) ?? (id ? null : blocks.at(-1));
+  if (!block) return { reason: 'the post is not in the public channel feed' };
+  const channel = block.match(/data-post="([\w]+)\/(\d+)"/);
+  const textHtml = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const text = stripTags(textHtml);
+  const photo = block.match(/tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/)?.[1] ?? null;
+  const mention = text.match(/(?<![\w@])@([A-Za-z]\w{4,31})/)?.[1];
+  const prices = pricesInPost(text);
+  const currencies = [...new Set(prices.map((p) => p.currency))];
+  const result = {
+    name: text.split('\n').map((l) => l.trim()).find((l) => /\p{L}/u.test(l))?.slice(0, 160) ?? null,
+    image_url: photo,
+    url: `https://t.me/${channel[1]}/${channel[2]}`,
+    store: stripTags(block.match(/tgme_widget_message_owner_name[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? channel[1]),
+    store_type: 'telegram',
+    contact: mention ? `@${mention}` : `https://t.me/${channel[1]}`,
+    posted_at: block.match(/<time[^>]*datetime="([^"]+)"/)?.[1] ?? null,
+    text,
+  };
+  if (!prices.length) return { ...result, reason: 'the post has no price' };
+  if (currencies.length > 1) return { ...result, reason: 'prices in several currencies in one post' };
+  const fields = priceFields(prices.map((p) => p.amount), currencies[0]);
+  if (fields.price === null) return { ...result, reason: `several prices in one post: ${[...new Set(prices.map((p) => p.amount))].join(', ')}`, price_candidates: prices.map((p) => p.amount) };
+  return { ...result, ...fields, price_source: 'post' };
+}
+
+export function fromShopifyJson(data) {
+  const product = data?.product;
+  if (!product) return null;
+  const prices = priceFields((product.variants ?? []).map((v) => parseAmount(v.price)), null);
+  const available = (product.variants ?? []).some((v) => v.available);
+  return {
+    name: product.title ?? null,
+    image_url: product.image?.src ?? product.images?.[0]?.src ?? null,
+    ...(prices ?? {}),
+    ...('available' in (product.variants?.[0] ?? {}) ? { availability: available ? 'in stock' : 'out of stock' } : {}),
+  };
+}
+
+const absolute = (link, base) => {
+  if (!link) return null;
+  try {
+    return new URL(link, base).href;
+  } catch {
+    return null;
+  }
+};
+
+const TRACKING = /^(utm_\w+|ref|refid|clid|mclid|distr_type|pp|gclid|fbclid|yclid|_pos|_sid|_ss|_psq|_v)$/i;
+
+export function cleanUrl(link) {
+  const url = new URL(link);
+  for (const key of [...url.searchParams.keys()]) if (TRACKING.test(key)) url.searchParams.delete(key);
+  url.hash = '';
+  return url.href;
+}
+
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+// html: the page as fetched; url: where it came from; shopify: parsed /products/<handle>.json, if any.
+export function extractProduct(html, url, { checkedAt = today(), shopify = null } = {}) {
+  const block = detectBlock(html);
+  if (block) return { ok: false, url, reason: block };
+
+  const base = { ok: true, url: cleanUrl(url) };
+  if (/^https?:\/\/(www\.)?t\.me\//.test(url) || html.includes('tgme_widget_message_wrap')) {
+    const post = telegramPost(html, url);
+    if (post.price === undefined && post.price_min === undefined) return { ...base, ...post, price: null };
+    return { ...base, ...post, checked_at: checkedAt };
+  }
+
+  const meta = metaTags(html);
+  const text = stripTags(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ''));
+  const ld = fromJsonLd(jsonLdNodes(html));
+  const shop = shopify ? fromShopifyJson(shopify) : null;
+  const hasPrice = (s) => s && (s.price !== undefined || s.price_min !== undefined);
+  const priced = [ld, fromMicrodata(html, text), fromOpenGraph(meta), shop].find(hasPrice);
+
+  const name = ld?.name ?? meta['og:title'] ?? shop?.name ?? (stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') || null);
+  const result = {
+    ...base,
+    // Some shops encode entities twice in og:title ("&amp;amp;").
+    name: name && decodeEntities(name),
+    store: meta['og:site_name'] ?? new URL(url).hostname.replace(/^www\./, ''),
+    image_url: absolute(meta['og:image:secure_url'] ?? meta['og:image'] ?? ld?.image_url ?? shop?.image_url, url),
+    availability: ld?.availability ?? schemaWord(meta['product:availability'] ?? meta['og:availability']) ?? shop?.availability ?? null,
+    condition: ld?.condition ?? schemaWord(meta['product:condition']) ?? null,
+  };
+  for (const key of ['availability', 'condition']) if (!result[key]) delete result[key];
+  if (!priced) return { ...result, price: null, reason: ld?.reason ?? 'no price in the page markup' };
+  const fields = { price: priced.price, ...(priced.price_min !== undefined ? { price_min: priced.price_min, price_max: priced.price_max } : {}), currency: priced.currency };
+  if (!fields.currency) return { ...result, price: null, reason: `the markup has the amount ${priced.price ?? `${priced.price_min}-${priced.price_max}`} but no currency` };
+  return { ...result, ...fields, price_source: 'markup', checked_at: checkedAt };
+}

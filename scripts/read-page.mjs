@@ -15,6 +15,7 @@ if (!url) {
   process.exit(2);
 }
 
+const SETTLE_MS = 10000;
 const log = (line) => console.error(line);
 let page;
 if (values.html) {
@@ -22,9 +23,9 @@ if (values.html) {
   const block = detectBlock(html);
   page = block ? { ok: false, html, url, via: 'file', reason: block.reason } : { ok: true, html, url, via: 'file' };
 } else if (values.browser) {
-  page = await openInBrowser(url, { onCheck: (reason) => log(`${reason}. Solve it in the open browser window; waiting up to 180 seconds.`) });
+  page = await openInBrowser(url, { settleMs: SETTLE_MS, onCheck: (reason) => log(`${reason}. Solve it in the open browser window; waiting up to 180 seconds.`) });
 } else {
-  page = await fetchPage(url, { log });
+  page = await fetchPage(url, { log, browser: { settleMs: SETTLE_MS } });
 }
 
 const result = page.ok

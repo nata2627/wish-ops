@@ -9,6 +9,7 @@ const SEARCH = `<html><head><title>Mugs &amp; cups</title><style>.a{}</style></h
 <div class="tile"><a href="/product/mug-1/?utm_source=x"><span>Clay mug</span> <b>790&nbsp;RUB</b></a></div>
 <div class="tile"><a href="/product/mug-1/#reviews">Clay mug reviews</a></div>
 <div class="tile"><a href="https://other.example/p/2">Blue mug</a><p>1 200 RUB</p></div>
+<div class="tile"><a aria-label="Green &amp; gold mug" href="/catalog/3/detail.aspx"></a><p>990 RUB</p></div>
 </body></html>`;
 
 test('a search page becomes title, text and clean absolute links', () => {
@@ -20,6 +21,7 @@ test('a search page becomes title, text and clean absolute links', () => {
   assert.deepEqual(page.links, [
     { text: 'Clay mug 790 RUB | Clay mug reviews', href: 'https://shop.example/product/mug-1/' },
     { text: 'Blue mug', href: 'https://other.example/p/2' },
+    { text: 'Green & gold mug', href: 'https://shop.example/catalog/3/detail.aspx' },
   ]);
 });
 

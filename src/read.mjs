@@ -23,7 +23,9 @@ export function readPage(html, url, { maxText = 20000, maxLinks = 150 } = {}) {
     } catch {
       continue;
     }
-    const label = squeeze(decodeEntities(inner.replace(/<[^>]+>/g, ' '))).replace(/\n/g, ' ');
+    // Card links are often empty overlays named only by aria-label or title.
+    const named = attrs.match(/\b(?:aria-label|title)\s*=\s*"([^"]*)"/i)?.[1] ?? '';
+    const label = squeeze(decodeEntities(inner.replace(/<[^>]+>/g, ' ') || named)).replace(/\n/g, ' ');
     if (!labels.has(absolute)) {
       if (labels.size >= maxLinks) continue;
       labels.set(absolute, []);

@@ -95,7 +95,7 @@ async function launch({ profileDir, headless, chrome }) {
   return { context, close: () => context.close(), via: 'chromium' };
 }
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), onCheck = () => {} } = {}) {
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, onCheck = () => {} } = {}) {
   const { context, close, via } = await launch({ profileDir, headless, chrome });
   try {
     const page = context.pages()[0] ?? await context.newPage();
@@ -122,6 +122,11 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
       await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
       html = await page.content();
       block = detectBlock(html);
+    }
+    // Search pages fill their results with scripts after load; give them a quiet network.
+    if (settleMs && !block) {
+      await page.waitForLoadState('networkidle', { timeout: settleMs }).catch(() => {});
+      html = await page.content();
     }
     const result = { html, status, via, url: page.url() };
     if (block) return { ok: false, ...result, reason: block.kind === 'check' ? `${block.reason}, not passed in time` : block.reason };

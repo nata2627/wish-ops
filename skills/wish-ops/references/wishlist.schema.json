@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "wish-ops wishlist",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "locale", "items"],
+  "properties": {
+    "version": { "const": 1 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "owner_name": { "type": "string", "maxLength": 80 },
+    "currency_default": { "$ref": "#/$defs/currency" },
+    "locale": { "enum": ["ru", "en"] },
+    "theme": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "default": "sage-collage" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "date": { "type": "string", "format": "date" },
+    "price": {
+      "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+    },
+    "pricedNeedsDate": {
+      "$comment": "Any known price must say when it was checked.",
+      "if": {
+        "anyOf": [
+          { "required": ["price"], "properties": { "price": { "type": "number" } } },
+          { "required": ["price_min"], "properties": { "price_min": { "type": "number" } } },
+          { "required": ["price_max"], "properties": { "price_max": { "type": "number" } } }
+        ]
+      },
+      "then": { "required": ["checked_at"] }
+    },
+    "offer": {
+      "type": "object",
+      "required": ["store", "url"],
+      "allOf": [{ "$ref": "#/$defs/pricedNeedsDate" }],
+      "properties": {
+        "store": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri" },
+        "price": { "$ref": "#/$defs/price" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "availability": { "type": "string" },
+        "condition": { "type": "string" },
+        "checked_at": { "$ref": "#/$defs/date" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "name"],
+      "allOf": [{ "$ref": "#/$defs/pricedNeedsDate" }],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "note": { "type": "string", "maxLength": 400 },
+        "price": { "$ref": "#/$defs/price" },
+        "price_min": { "$ref": "#/$defs/price" },
+        "price_max": { "$ref": "#/$defs/price" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "store": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "image_url": { "type": "string", "format": "uri" },
+        "image_file": { "type": "string", "minLength": 1 },
+        "checked_at": { "$ref": "#/$defs/date" },
+        "offers": { "type": "array", "items": { "$ref": "#/$defs/offer" } },
+        "store_type": { "enum": ["marketplace", "brand", "secondhand", "telegram", "other"] },
+        "contact": { "type": "string" },
+        "price_source": { "enum": ["markup", "page_text", "post", "manual"] }
+      }
+    }
+  }
+}

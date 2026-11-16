@@ -1,0 +1,35 @@
+# Where to search
+
+Choose by the user's country of delivery. Cover two store types when they make sense. `store_type` is the value for the wishlist.
+
+## Store types
+
+| store_type | What it is | How to read a price |
+|---|---|---|
+| `marketplace` | many sellers, one site | schema.org markup on the item page, often only in a real browser |
+| `brand` | the maker's own shop | Shopify: add `.json` to `/products/<handle>`; Tilda, InSales, WooCommerce and others: JSON-LD or OpenGraph |
+| `secondhand` | private sellers, used items | page text; listings disappear fast, check the date |
+| `telegram` | shop in a Telegram channel | public feed `https://t.me/s/<channel>`: post text, photo, date |
+| `other` | anything else: department stores, small shops | markup or page text |
+
+## By region
+
+These lists are starting points, not limits. Search the web for the item first, then check these stores if the search did not cover them.
+
+**Russia.** Marketplaces: Wildberries, Ozon, Yandex Market, Lamoda (clothes), Golden Apple (cosmetics). Secondhand: Avito. Many small brands sell through their own Tilda or InSales site and a Telegram channel at the same time; the site usually has the newer price.
+
+**Europe.** Marketplaces: Amazon (`.de`, `.fr`, `.it`, `.es`, `.nl`), Zalando, Etsy, Bol (NL, BE), Allegro (PL). Secondhand: Vinted, eBay, Kleinanzeigen (DE), Leboncoin (FR). Department and home: IKEA, Zara Home, H&M Home.
+
+**United Kingdom.** Amazon `.co.uk`, ASOS, John Lewis, Etsy, eBay, Vinted, Depop.
+
+**United States.** Amazon, Etsy, Target, Walmart, Nordstrom, eBay, Poshmark, Depop.
+
+**Anywhere.** The brand's own site, found by searching the brand name and the item.
+
+## Known behavior
+
+- Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as SKILL.md says.
+- Some shops are closed for some countries: IKEA and Etsy were in November 2026 from the network used for testing. Report as not checked for that reason.
+- A captcha can appear even in a browser. The user solves it in the open window or the store stays not checked.
+- Telegram `t.me/s/<channel>` works only for public channels. Private channels and chats cannot be read: ask the user to paste the post text.
+- Vinted, Avito and other secondhand listings are often sold within days. Mention this when the user picks one.

@@ -39,13 +39,17 @@ Check once at the start whether you can run shell commands. If not, use chat mod
 For each wish:
 
 1. Pick stores for the user's country from [references/sources.md](references/sources.md). Cover at least two store types when they make sense (a marketplace and a brand site, or new and secondhand).
-2. Search with your web search tool. Open the 3 to 6 most promising item pages, not search result pages.
+2. Search with your web search tool. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
+   ```bash
+   node "$WISH_OPS/scripts/read-page.mjs" "https://www.ozon.ru/search/?text=<words>"
+   ```
+   Then open the 3 to 6 most promising item pages.
 3. Read each page with the extractor when the CLI is available (see "Setup" below):
    ```bash
    node "$WISH_OPS/scripts/extract-product.mjs" "<url>"
    ```
    It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 4). Without the CLI, read the page yourself and follow the same rules.
-4. If a page refuses plain requests (403, 429, empty page, captcha), open it in a real browser: use a browser tool if you have one (Playwright MCP, Chrome DevTools MCP, Claude in Chrome), otherwise the extractor opens installed Chrome in a visible window. If a captcha appears, tell the user to solve it in that window and wait. Never try to solve or bypass a captcha yourself. A site closed for the user's country is reported as not checked, with the reason.
+4. If a page refuses plain requests (403, 429, empty page, captcha), open it in a real browser: use a browser tool if you have one (Playwright MCP, Chrome DevTools MCP, Claude in Chrome), otherwise the extractor opens installed Chrome in a visible window. Do not start a browser with your own Playwright or Puppeteer script: a browser started that way tells sites it is automated, and shops like Ozon refuse it. The extractor and the reader start Chrome as a normal program and only connect to it. If a captcha appears, tell the user to solve it in that window and wait. Never try to solve or bypass a captcha yourself. A site closed for the user's country is reported as not checked, with the reason.
 5. Show 2 to 4 options as a table, then ask which one to take:
 
 | # | Item | Price | Store | Condition, stock | Checked |

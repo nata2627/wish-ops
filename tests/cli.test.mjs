@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cutoutImages, CutoutUnavailable, findPython } from '../src/cutout.mjs';
+import { decodeShare } from '../src/share.mjs';
 
 const CLI = new URL('../bin/wish-ops.mjs', import.meta.url).pathname;
 const EXAMPLE = new URL('../examples/wishlist.example.json', import.meta.url).pathname;
@@ -59,4 +60,22 @@ test('--cutout turns a photo into a PNG with transparency', { skip: !hasRembg &&
   assert.match(result.mug, /^data:image\/png;base64,/);
   // PNG color type 6 is RGBA.
   assert.equal(Buffer.from(result.mug.split(',')[1], 'base64')[25], 6);
+});
+
+test('share prints a page link that decodes back to the wishlist', async () => {
+  const result = run(['share', EXAMPLE, '--base', 'https://example.com/wish-ops/']);
+  assert.equal(result.status, 0, result.stderr);
+  const url = new URL(result.stdout.trim());
+  assert.equal(url.origin + url.pathname, 'https://example.com/wish-ops/');
+  const shared = await decodeShare(url.hash);
+  const example = JSON.parse(readFileSync(EXAMPLE, 'utf8'));
+  assert.deepEqual(shared.items.map((i) => i.name), example.items.map((i) => i.name));
+  assert.equal(result.stderr, '');
+});
+
+test('share without --base warns that the link is local', () => {
+  const result = run(['share', EXAMPLE]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.startsWith('http://127.0.0.1:8080/web/#v1.'));
+  assert.match(result.stderr, /only on this computer/);
 });

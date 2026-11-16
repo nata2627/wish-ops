@@ -2,6 +2,9 @@
 // (403, 429, empty page, check page) are opened in the installed Chrome, in a
 // visible window with its own profile. A captcha in that window is for the person
 // at the computer to solve: nothing here tries to solve or hide from it.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -29,21 +32,71 @@ const needsBrowser = (page) => RETRY_STATUSES.has(page.status)
   || (page.status === 0 && page.error !== 'ENOTFOUND')
   || (page.status === 200 && (!page.html.trim() || detectBlock(page.html)));
 
-async function launch({ profileDir, headless, channel }) {
-  const options = { headless, viewport: null, locale: 'en-US' };
-  if (channel) {
-    try {
-      return { context: await chromium.launchPersistentContext(profileDir, { ...options, channel }), via: channel };
-    } catch (err) {
-      // Chrome is not installed: Playwright's own Chromium is the fallback.
-      if (!/is not found|executable doesn't exist|distribution .* is not found/i.test(err.message)) throw err;
-    }
-  }
-  return { context: await chromium.launchPersistentContext(profileDir, options), via: 'chromium' };
+const CHROME_PATHS = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  join(process.env.PROGRAMFILES ?? 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  join(process.env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+];
+
+export const findChrome = () => CHROME_PATHS.find((path) => existsSync(path)) ?? null;
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer().once('error', reject).listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
 }
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, channel = 'chrome', onCheck = () => {} } = {}) {
-  const { context, via } = await launch({ profileDir, headless, channel });
+async function waitForDebugger(port, timeoutMs) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const answered = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.ok, () => false);
+    if (answered) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`the browser did not start within ${timeoutMs / 1000} s`);
+}
+
+// Chrome is started as an ordinary program and Playwright only connects to it.
+// Launched by Playwright, Chrome gets the automation switch, tells every page
+// so (navigator.webdriver), and some shops answer that with 403 (Ozon did, 16.11).
+// The port is chosen here: with --remote-debugging-port=0 Chrome also reports webdriver.
+async function startChrome(executable, { profileDir, headless }) {
+  mkdirSync(profileDir, { recursive: true });
+  // The profile keeps its cookies without the system keychain, so macOS does not ask for a password.
+  const port = await freePort();
+  const args = [`--user-data-dir=${profileDir}`, `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--password-store=basic', ...(headless ? ['--headless=new'] : []), 'about:blank'];
+  const proc = spawn(executable, args, { stdio: 'ignore' });
+  try {
+    await waitForDebugger(port, 15000);
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+    const context = browser.contexts()[0];
+    const close = async () => {
+      await browser.close().catch(() => {});
+      const exited = new Promise((resolve) => proc.once('exit', resolve));
+      proc.kill();
+      await exited;
+    };
+    return { context, close };
+  } catch (err) {
+    proc.kill();
+    throw err;
+  }
+}
+
+async function launch({ profileDir, headless, chrome }) {
+  if (chrome) return { ...(await startChrome(chrome, { profileDir, headless })), via: 'chrome' };
+  // No Chrome on this computer: Playwright's own Chromium.
+  const context = await chromium.launchPersistentContext(profileDir, { headless, viewport: null });
+  return { context, close: () => context.close(), via: 'chromium' };
+}
+
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), onCheck = () => {} } = {}) {
+  const { context, close, via } = await launch({ profileDir, headless, chrome });
   try {
     const page = context.pages()[0] ?? await context.newPage();
     // A passed check reloads the page, so the status that counts is the last document's.
@@ -75,7 +128,7 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
     if (status >= 400) return { ok: false, ...result, reason: RETRY_STATUSES.has(status) ? `HTTP ${status}, the page did not open while waiting` : `HTTP ${status}` };
     return { ok: true, ...result };
   } finally {
-    await context.close();
+    await close();
   }
 }
 

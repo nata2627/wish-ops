@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fetchPage } from '../src/sources/browser.mjs';
+import { chromium } from 'playwright';
+import { fetchPage, openInBrowser } from '../src/sources/browser.mjs';
 
 // A browser navigating to a page sends `sec-fetch-mode: navigate`; Node's fetch does not.
 // The guarded routes use that to refuse programs the way some shops do.
@@ -15,7 +16,7 @@ const PASSABLE = `${CHECK}<script>setTimeout(() => { document.cookie = 'passed=1
 
 let server;
 let base;
-const browser = { headless: true, channel: null, waitForPersonMs: 15000 };
+const browser = { headless: true, chrome: null, waitForPersonMs: 15000 };
 
 before(async () => {
   server = createServer((req, res) => {
@@ -95,4 +96,12 @@ test('denied page is reported without waiting', async () => {
 test('missing page is not retried in a browser', async () => {
   const page = await fetchPage(`${base}/nothing`, { browser });
   assert.deepEqual([page.ok, page.via, page.reason], [false, 'fetch', 'HTTP 404']);
+});
+
+// navigator.webdriver is true in any headless Chrome, so that part is checked with a window, by hand.
+test('Chrome started as a program opens pages and quits', async () => {
+  const profileDir = mkdtempSync(join(tmpdir(), 'wish-ops-chrome-'));
+  const page = await openInBrowser(`${base}/open`, { headless: true, chrome: chromium.executablePath(), profileDir });
+  assert.deepEqual([page.ok, page.via], [true, 'chrome'], page.reason);
+  assert.match(page.html, /og:price:amount/);
 });

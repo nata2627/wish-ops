@@ -93,17 +93,27 @@ a.piece-link:hover { transform: translateY(-.6cqw) scale(1.03); }
   filter: drop-shadow(0 1.2cqw 1.4cqw rgba(47, 58, 36, .3));
 }
 .frame .plate {
-  width: 100%;
-  height: 100%;
+  width: 72%;
+  max-height: 100%;
+  aspect-ratio: 1;
   display: grid;
-  place-items: center;
-  background: var(--cream);
-  border-radius: 1.5cqw;
+  place-content: center;
+  justify-items: center;
+  gap: .6em;
+  background: rgba(255, 250, 244, .35);
+  border: .3cqw dashed rgba(255, 250, 244, .9);
+  border-radius: 3cqw;
   font-family: var(--display);
   font-size: 1em;
   letter-spacing: .08em;
   text-transform: uppercase;
-  opacity: .55;
+  color: var(--ink);
+}
+.frame .plate::before {
+  content: "\2726";
+  font-size: 3.4em;
+  line-height: 1;
+  color: var(--pink);
 }
 .label {
   width: max(100%, 16cqw);

@@ -69,3 +69,27 @@ test('trailing comma reports line and column', () => {
   assert.equal(result.ok, false);
   assert.match(result.errors[0], /line 3, column 1/);
 });
+
+test('impossible dates are rejected', () => {
+  const data = minimal();
+  data.items[0].checked_at = '2026-02-30';
+  assert.deepEqual(validateWishlist(data).errors, ['items[0].checked_at: expected a date like 2026-11-15, got "2026-02-30"']);
+  data.items[0].checked_at = '2028-02-29';
+  assert.equal(validateWishlist(data).ok, true);
+});
+
+test('store links with Cyrillic are accepted, relative links are not', () => {
+  const data = minimal();
+  data.items[0].url = 'https://example.ru/\u043a\u0430\u0442\u0430\u043b\u043e\u0433/\u043a\u0440\u0443\u0436\u043a\u0430';
+  assert.equal(validateWishlist(data).ok, true);
+  data.items[0].url = 'example.com/mug';
+  assert.deepEqual(validateWishlist(data).errors, ['items[0].url: expected a full URL starting with https://, got "example.com/mug"']);
+});
+
+test('length limits count characters, not UTF-16 units', () => {
+  const data = minimal();
+  data.items[0].name = '\u{1F381}'.repeat(160);
+  assert.equal(validateWishlist(data).ok, true);
+  data.items[0].name += '\u{1F381}';
+  assert.deepEqual(validateWishlist(data).errors, ['items[0].name: too long, at most 160 characters']);
+});

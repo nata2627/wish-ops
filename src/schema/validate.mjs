@@ -1,13 +1,5 @@
-import { readFileSync } from 'node:fs';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
-
-const schemaUrl = new URL('../../schema/wishlist.schema.json', import.meta.url);
-export const schema = JSON.parse(readFileSync(schemaUrl, 'utf8'));
-
-const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, strictRequired: false });
-addFormats(ajv, ['date', 'uri']);
-const validate = ajv.compile(schema);
+// Pure: no fs, no DOM, so the web page imports this file as is.
+import validate from './compiled.mjs';
 
 const HINTS = {
   checked_at: 'a price is set, so add the date it was checked as YYYY-MM-DD',

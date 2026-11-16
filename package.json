@@ -12,15 +12,18 @@
     "wish-ops": "bin/wish-ops.mjs"
   },
   "scripts": {
-    "check": "node --test \"tests/**/*.test.mjs\" && node scripts/prepush-check.mjs --tree",
+    "check": "node scripts/build-validator.mjs --check && node --test \"tests/**/*.test.mjs\" && node scripts/prepush-check.mjs --tree",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "prepush": "node scripts/prepush-check.mjs && npm run check",
     "browsers": "playwright install chromium",
-    "snapshots": "node scripts/snapshots.mjs"
+    "snapshots": "node scripts/snapshots.mjs",
+    "validator": "node scripts/build-validator.mjs",
+    "serve": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "ajv": "8.20.0",
-    "ajv-formats": "3.0.1",
     "playwright": "1.65.1"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
   }
 }

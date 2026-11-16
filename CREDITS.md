@@ -16,7 +16,7 @@ Found through Openverse (api.openverse.org) with the license filter CC0 and publ
 
 | File | Source, author | Page | License |
 |---|---|---|---|
-| `demo/images/film-camera.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/6054701/free-public-domain-cc0-photo | CC0 1.0 |
+| `demo/images/film-camera.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/6112603/photo-image-public-domain-vintage-technology | CC0 1.0 |
 | `demo/images/headphones.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/5967923/isolated-headphones | CC0 1.0 |
 | `demo/images/brown-mug.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/5914109/image-background-public-domain-minimalist | CC0 1.0 |
 | `demo/images/jar-candle.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/5975385/photo-image-public-domain-milk-white | CC0 1.0 |

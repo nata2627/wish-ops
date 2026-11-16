@@ -32,7 +32,15 @@
   <section class="preview">
     <div class="preview-bar">
       <span id="count"></span>
-      <button type="button" id="print" class="primary" data-i18n="print" disabled></button>
+      <div class="actions">
+        <button type="button" id="edit-copy" data-i18n="edit_copy"></button>
+        <button type="button" id="share" data-i18n="share" disabled></button>
+        <button type="button" id="print" class="primary" data-i18n="print" disabled></button>
+      </div>
+    </div>
+    <div id="share-box" class="share-box" hidden>
+      <input id="share-url" type="url" readonly aria-label="Link">
+      <p id="share-status" role="status"></p>
     </div>
     <p class="hint" data-i18n="print_hint"></p>
     <p id="empty" class="empty" data-i18n="empty"></p>

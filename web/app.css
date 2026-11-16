@@ -15,6 +15,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--page);
@@ -101,6 +102,21 @@ textarea {
 .preview { display: grid; gap: 8px; min-width: 0; }
 .preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 #count { color: var(--muted); }
+.share-box { display: grid; gap: 4px; }
+.share-box input {
+  width: 100%;
+  font: 12.5px/1.4 var(--mono);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #c9d1bd;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.share-box p { margin: 0; font-size: 13px; color: var(--muted); }
+#edit-copy { display: none; }
+.viewing #edit-copy { display: inline-block; }
+.viewing .editor, .viewing .hint { display: none; }
+.viewing .layout { grid-template-columns: minmax(0, 1fr); max-width: calc(210mm + 32px); }
 .hint { margin: 0; color: var(--muted); font-size: 13px; }
 .empty {
   margin: 0;
@@ -116,5 +132,4 @@ textarea {
   border: 0;
   background: transparent;
 }
-#poster[hidden], .empty[hidden] { display: none; }
 .stale #poster { opacity: .45; }

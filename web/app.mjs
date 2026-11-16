@@ -1,10 +1,13 @@
 import { render } from '../src/render/render.mjs';
 import { parseWishlist, validateWishlist } from '../src/schema/validate.mjs';
+import { decodeShare, encodeShare } from '../src/share.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const EXAMPLE = new URL('examples/wishlist.example.json', ROOT);
 const DRAFT_KEY = 'wish-ops.draft';
 const LANG_KEY = 'wish-ops.lang';
+// A Telegram message holds at most 4096 characters, the strictest of the common messengers.
+const MESSENGER_LIMIT = 4096;
 
 const $ = (selector) => document.querySelector(selector);
 const input = $('#json');
@@ -42,6 +45,8 @@ function applyLanguage() {
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }
+  const count = $('#count').dataset.count;
+  if (count) $('#count').textContent = fill(ui().items, { count });
 }
 
 const themes = new Map();
@@ -77,6 +82,16 @@ function imagesFor(wishlist) {
     .map((item) => [item.id, new URL(item.image_file, imageBase).href]));
 }
 
+// The poster that is on screen and valid; print and share act on it.
+let shown = null;
+
+function setShown(wishlist) {
+  shown = wishlist;
+  $('#print').disabled = !wishlist;
+  $('#share').disabled = !wishlist;
+  $('#share-box').hidden = true;
+}
+
 function showErrors(errors) {
   const box = $('#errors');
   box.hidden = errors.length === 0;
@@ -86,33 +101,41 @@ function showErrors(errors) {
     return li;
   }));
   $('.preview').classList.toggle('stale', errors.length > 0 && !frame.hidden);
-  // A stale poster stays visible for context but should not be printed.
-  if (errors.length) $('#print').disabled = true;
+  // A stale poster stays visible for context but is not printed or shared.
+  if (errors.length) setShown(null);
 }
 
-function showPoster(html, count) {
+function showPoster(html, wishlist) {
   frame.srcdoc = html;
   frame.hidden = false;
   $('#empty').hidden = true;
-  $('#print').disabled = false;
-  $('#count').dataset.count = count;
-  $('#count').textContent = fill(ui().items, { count });
+  $('#count').dataset.count = wishlist.items.length;
+  $('#count').textContent = fill(ui().items, { count: wishlist.items.length });
+  setShown(wishlist);
 }
 
 function clearPoster() {
   frame.hidden = true;
   frame.removeAttribute('srcdoc');
   $('#empty').hidden = false;
-  $('#print').disabled = true;
   $('#count').textContent = '';
   delete $('#count').dataset.count;
+  setShown(null);
+}
+
+// A list opened from a friend's link must not replace the visitor's own draft.
+let viewing = false;
+
+function setViewing(value) {
+  viewing = value;
+  document.body.classList.toggle('viewing', value);
 }
 
 let generation = 0;
 
 async function update() {
   const text = input.value;
-  storage.set(DRAFT_KEY, text);
+  if (!viewing) storage.set(DRAFT_KEY, text);
   const current = ++generation;
   if (!text.trim()) {
     showErrors([]);
@@ -137,7 +160,21 @@ async function update() {
   if (current !== generation) return;
   const html = render(wishlist, { theme, strings: strings[wishlist.locale].poster, images: imagesFor(wishlist) });
   showErrors([]);
-  showPoster(html, wishlist.items.length);
+  showPoster(html, wishlist);
+}
+
+async function openShared() {
+  imageBase = null;
+  try {
+    input.value = JSON.stringify(await decodeShare(location.hash), null, 2);
+  } catch {
+    setViewing(false);
+    clearPoster();
+    showErrors([ui().share_broken]);
+    return;
+  }
+  setViewing(true);
+  await update();
 }
 
 // The poster scales with its width, so the frame follows the document height.
@@ -185,17 +222,53 @@ $('#clear').addEventListener('click', () => {
 
 $('#print').addEventListener('click', () => frame.contentWindow.print());
 
+$('#share').addEventListener('click', async () => {
+  // Photos given as files next to the example become links, so friends see them too.
+  const images = imagesFor(shown);
+  const items = shown.items.map((item) => (images[item.id] ? { ...item, image_url: images[item.id] } : item));
+  const url = new URL(location.href);
+  url.hash = await encodeShare({ ...shown, items });
+  const link = url.href;
+  const field = $('#share-url');
+  field.value = link;
+  $('#share-box').hidden = false;
+  let status;
+  try {
+    await navigator.clipboard.writeText(link);
+    status = fill(ui().share_copied, { length: link.length });
+  } catch {
+    field.select();
+    status = fill(ui().share_select, { length: link.length });
+  }
+  if (link.length > MESSENGER_LIMIT) status += ` ${fill(ui().share_long, { limit: MESSENGER_LIMIT })}`;
+  if (shown.items.some((item) => item.image_url?.startsWith('data:'))) status += ` ${ui().share_no_files}`;
+  $('#share-status').textContent = status;
+});
+
+$('#edit-copy').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname + location.search);
+  setViewing(false);
+  storage.set(DRAFT_KEY, input.value);
+  input.focus();
+});
+
+window.addEventListener('hashchange', () => {
+  if (location.hash) openShared();
+});
+
 for (const button of document.querySelectorAll('[data-lang]')) {
   button.addEventListener('click', () => {
     lang = button.dataset.lang;
     storage.set(LANG_KEY, lang);
     applyLanguage();
-    const count = $('#count').dataset.count;
-    if (count) $('#count').textContent = fill(ui().items, { count });
   });
 }
 
 applyLanguage();
-input.value = storage.get(DRAFT_KEY) ?? '';
-update();
+if (location.hash) {
+  await openShared();
+} else {
+  input.value = storage.get(DRAFT_KEY) ?? '';
+  await update();
+}
 document.body.dataset.ready = 'true';

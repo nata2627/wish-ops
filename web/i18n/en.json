@@ -17,6 +17,13 @@
     "errors_title": "The JSON needs a fix. You can paste these lines back into the chat:",
     "items": "Items: {count}",
     "theme_missing": "theme \"{theme}\" is not available on this page",
-    "load_failed": "could not load {file}"
+    "load_failed": "could not load {file}",
+    "share": "Copy link for friends",
+    "share_copied": "Link copied, {length} characters.",
+    "share_select": "Copy the link above, {length} characters.",
+    "share_long": "Longer than a Telegram message ({limit}), send it by email or as a note.",
+    "share_no_files": "Photos uploaded on this page are not in the link.",
+    "share_broken": "This link is damaged or cut off. Ask for the link again.",
+    "edit_copy": "Edit a copy"
   }
 }

@@ -7,13 +7,26 @@ import argparse
 import json
 import resource
 import sys
+import io
 import time
 
 try:
+    from PIL import Image
     from rembg import new_session, remove
 except ImportError:
     print("rembg is not installed", file=sys.stderr)
     sys.exit(3)
+
+
+def trim(png_bytes, pad=0.02):
+    # The cut-out keeps the photo's canvas; crop to the object so the layout sizes the object, not empty space.
+    img = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+    box = img.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox()
+    if not box:
+        return img
+    p = round(max(img.size) * pad)
+    left, top, right, bottom = box
+    return img.crop((max(left - p, 0), max(top - p, 0), min(right + p, img.width), min(bottom + p, img.height)))
 
 
 def main():
@@ -34,8 +47,7 @@ def main():
         t = time.perf_counter()
         with open(src, "rb") as f:
             data = f.read()
-        with open(dst, "wb") as f:
-            f.write(remove(data, session=session))
+        trim(remove(data, session=session)).save(dst, "PNG")
         print(json.dumps({"in": src, "out": dst, "s": round(time.perf_counter() - t, 3)}), flush=True)
 
     # ru_maxrss is bytes on macOS and kilobytes on Linux.

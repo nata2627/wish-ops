@@ -1,0 +1,35 @@
+{
+  "brand-shopify-allbirds": {
+    "url": "https://www.allbirds.com/products/mens-tree-runners",
+    "saved_at": "2026-11-16"
+  },
+  "brand-insales-gate31": {
+    "url": "https://www.gate31.ru/product/kurtka-harbin",
+    "saved_at": "2026-11-16"
+  },
+  "secondhand-kleinanzeigen": {
+    "url": "https://www.kleinanzeigen.de/s-anzeige/-olympus-trip-35-mit-zuiko-40-2-8-kamera-tasche-anleitung/3573367556-245-3097",
+    "saved_at": "2026-11-16",
+    "redacted": "seller name, user id, postcode, coordinates"
+  },
+  "telegram-vrubaii": {
+    "url": "https://t.me/s/vrubaii/395",
+    "saved_at": "2026-11-16"
+  },
+  "no-markup-muuto": {
+    "url": "https://www.muuto.com/product/Beam-Portable-Lamp--BEAPOR26/BEAPOR2602/",
+    "saved_at": "2026-11-16"
+  },
+  "us-everlane": {
+    "url": "https://www.everlane.com/products/womens-cashmere-slim-crew-sweater-canvas",
+    "saved_at": "2026-11-16"
+  },
+  "captcha-yandex-market": {
+    "url": "https://market.yandex.ru/showcaptcha",
+    "saved_at": "2026-11-16"
+  },
+  "marketplace-yandex-market": {
+    "url": "https://market.yandex.ru/product/4985429461?sku=4985429460",
+    "saved_at": "2026-11-16"
+  }
+}

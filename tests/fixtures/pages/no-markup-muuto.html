@@ -1,0 +1,2630 @@
+
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+ <meta charset="utf-8" />
+ <meta name="HandheldFriendly" content="True">
+ <meta http-equiv="X-UA-Compatible" content="IE=edge">
+ <meta name="msapplication-TileColor" content="#ffffff">
+ <meta name="msapplication-TileImage" content="~/Resources/Favicon/ms-icon-144x144.png">
+ <meta name="theme-color" content="#ffffff">
+ <meta name="google" content="notranslate">
+ <meta http-equiv="Content-Language" content="en">
+ <meta name="viewport" content="width=device-width, initial-scale=1, minimal-ui" />
+ <title>Product</title>
+ <meta property="og:title" content="Product" />
+</head>
+<body class="muuto-theme muuto-theme--black-and-white ">
+ <div id="app" class="page-wrapper">
+<notification-panel-wrapper inline-template class="notification-panel-wrapper ">
+ <div :class="{ 'is-ready': hasMounted }">
+ <div v-for="panel in notificationPanels" :key="panel.id">
+ <notification-panel inline-template
+ :id="panel.id"
+ :type="panel.type"
+ :title="panel.title"
+ :message="panel.message"
+ :atc-text="panel.atcText"
+ :atc-link="panel.atcLink ?? '/cart/'"
+ :stall-duration="3000"
+ :show-close="panel.showClose"
+ :show-link="true"
+ :auto-remove="panel.autoRemove"
+ class="notification-panel is-collapsed">
+ <div :class="{
+ 'notification-panel--atc': type == 'atc',
+ 'notification-panel--info': type == 'info',
+ 'notification-panel--error': type == 'error',
+ 'notification-panel--warning': type == 'warning',
+ 'notification-panel--with-close': showClose
+ }">
+ <div class="notification-panel__inner">
+ <div class="notification-panel__title" v-if="title">${ title }</div>
+ <div class="notification-panel__message" v-if="message">${ message }</div>
+ <div class="notification-panel__close" v-if="showClose">
+ <button v-on:click="removePanel">
+ </button>
+ </div>
+ <div class="notification-panel__atc-title" v-if="type == 'atc' && !showLink">${ atcText }</div>
+ <a href="/cart/" class="notification-panel__atc-link" v-if="type == 'atc' && showLink && atcLink">${ atcText }</a>
+ </div>
+ </div>
+ </notification-panel>
+ </div>
+ </div>
+</notification-panel-wrapper>
+<main-menu inline-template class="main-menu muuto-theme muuto-theme--black-and-white" style="">
+ <header v-on:keydown.esc="close()" tabindex="0" :class="{'is-open': isOpen, 'is-scrolled--top': isScrolledToTop, 'main-menu--solid': ( hasAccountMenu || simulateUser ), 'is-configuring': isConfiguring }" class="">
+ <div class="main-menu__logo">
+ <a href="/" class="main-menu__logo__link" aria-label="Muuto logo">
+ </a>
+ </div>
+ <div class="main-menu__container" :class="{ 'is-open': isOpen }">
+ <div class="main-menu__inner">
+ <nav class="main-menu__nav">
+ <ul>
+ <li>
+<button class="main-menu__top-level-link link"
+ :class="{'is-active': isActive('level-0')}"
+ v-on:click="toggleTopLevel('level-0'); if (!$event.target.classList.contains(&#x27;is-active&#x27;)) $window.PushEvent('trackHeaderFooter', 'Header menu', 'Link click', 'Products')">
+ Products
+</button> <div class="main-menu__sub-level" :class="{'is-active': isActive('level-0')}" ref="level-0" >
+<div class="main-menu__sub-level-content main-menu__sub-level-content--top-left"
+ style="color: #0d6120; background-color: #fdf3db">
+ <div class="main-menu__sub-level-content-inner">
+ <p class="main-menu__sub-level-content__description">Explore the gift guide</p>
+ <a href="/holiday/"
+ class="button button--secondary button--current-color"
+ style="color: #0d6120;"
+ onclick="window.PushEvent('trackHeaderFooter','Header menu','CTA click','Products')">
+ <span class="text">Products</span>
+ </a>
+ <div class="main-menu__sub-level-content__image">
+ <img src="/cdn-cgi/image/width=1500,quality=85,format=auto/globalassets/content-media/images/01.-lifestyle-images/holiday-26/muuto-holidays-2026-pair-beam-mere-1low-res.jpg" alt="Explore the gift guide" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </div>
+</div>
+ <div class="main-menu__accordions">
+ <accordion-group>
+ <a href="/products/news/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','News')">
+ <span>
+ News
+ </span>
+ </a> 
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="ae83f4145c255403eb9beb356b975aba1" aria-expanded="false">
+ <span class="title">
+ Seating
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="ae83f4145c255403eb9beb356b975aba1" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/seating/dining-chairs/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Dining')">
+ Dining
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/bar--counter/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Bar & Counter')">
+ Bar &amp; Counter
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/office/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Office')">
+ Office
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/sofa/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Sofas')">
+ Sofas
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/benches/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Benches')">
+ Benches
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/lounge/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Lounge')">
+ Lounge
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/outdoor/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Outdoor ')">
+ Outdoor 
+ </a>
+ </li>
+ <li>
+ <a href="/products/seating/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Seating','Show all Seating')">
+ Show all Seating
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="afb4277816a324070ae10a87905561224" aria-expanded="false">
+ <span class="title">
+ Sofas
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="afb4277816a324070ae10a87905561224" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/sofas/2-seater/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','2-seater')">
+ 2-seater
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/3-seater/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','3-Seater')">
+ 3-Seater
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/4-seater/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','4-Seater')">
+ 4-Seater
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/modular-sofas/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Modular Sofas')">
+ Modular Sofas
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/chaise-longue/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Chaise Longue')">
+ Chaise Longue
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/corner/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Corner')">
+ Corner
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/back-to-back/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Back-to-Back')">
+ Back-to-Back
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/studio/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Studio')">
+ Studio
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/highback/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Highback')">
+ Highback
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/daybeds/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Daybeds')">
+ Daybeds
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/poufs--ottomans/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Poufs & Ottomans')">
+ Poufs &amp; Ottomans
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/lounge-chairs/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Lounge Chairs')">
+ Lounge Chairs
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/sofa-cushions/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Sofa Cushions')">
+ Sofa Cushions
+ </a>
+ </li>
+ <li>
+ <a href="/products/sofas/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Sofas','Show all Sofas')">
+ Show all Sofas
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="a23811a8910634562a1c048c4293160cd" aria-expanded="false">
+ <span class="title">
+ Tables
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="a23811a8910634562a1c048c4293160cd" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/tables/dining/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Dining')">
+ Dining
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/coffee-side-tables/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Coffee & Side')">
+ Coffee &amp; Side
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/office/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Office')">
+ Office
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/table-systems/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Table Systems')">
+ Table Systems
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/cafe/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Café')">
+ Caf&#xE9;
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/high/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','High')">
+ High
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/outdoor/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Outdoor')">
+ Outdoor
+ </a>
+ </li>
+ <li>
+ <a href="/products/tables/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Tables','Show all Tables')">
+ Show all Tables
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="a64e43f6d6b2943e9bfd1f23b14d6b2b4" aria-expanded="false">
+ <span class="title">
+ Shelving &amp; Storage
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="a64e43f6d6b2943e9bfd1f23b14d6b2b4" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/storage/modular-storage-systems/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Modular Storage Systems')">
+ Modular Storage Systems
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/bookcases/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Bookcases')">
+ Bookcases
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/sideboards/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Sideboards')">
+ Sideboards
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/hallway-storage/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Hallway Storage')">
+ Hallway Storage
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/office-storage/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Office Storage')">
+ Office Storage
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/small-storage/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Small Storage')">
+ Small Storage
+ </a>
+ </li>
+ <li>
+ <a href="/products/storage/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Shelving & Storage','Show all Storage')">
+ Show all Storage
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="aea99f43e11ae4c76bf341dfafc6487e2" aria-expanded="false">
+ <span class="title">
+ Lighting
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="aea99f43e11ae4c76bf341dfafc6487e2" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/lighting/floor-lamp/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Lighting','Floor Lamps')">
+ Floor Lamps
+ </a>
+ </li>
+ <li>
+ <a href="/products/lighting/pendant-lamps/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Lighting','Pendant Lamps ')">
+ Pendant Lamps 
+ </a>
+ </li>
+ <li>
+ <a href="/products/lighting/table-lamps/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Lighting','Table Lamps')">
+ Table Lamps
+ </a>
+ </li>
+ <li>
+ <a href="/products/lighting/wall-lamps/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Lighting','Wall Lamps')">
+ Wall Lamps
+ </a>
+ </li>
+ <li>
+ <a href="/products/lighting/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Lighting','Show all Lighting')">
+ Show all Lighting
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="a848a995962d74a10a1e0f846b760d8f8" aria-expanded="false">
+ <span class="title">
+ Accessories
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="a848a995962d74a10a1e0f846b760d8f8" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/accessories/hangers/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Hangers')">
+ Hangers
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/storage/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Storage')">
+ Storage
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/office/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Office')">
+ Office
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/vases/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Vases')">
+ Vases
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/mirrors/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Mirrors')">
+ Mirrors
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/rugs/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Rugs')">
+ Rugs
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/cushions/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Cushions')">
+ Cushions
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/throws/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Throws')">
+ Throws
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/kitchen/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Kitchen')">
+ Kitchen
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/candleholders/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Candle Holders')">
+ Candle Holders
+ </a>
+ </li>
+ <li>
+ <a href="/products/accessories/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Accessories','Show all Accessories')">
+ Show all Accessories
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="ac7793d77cd064964b9f94392eae212e5" aria-expanded="false">
+ <span class="title">
+ Outdoor
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="ac7793d77cd064964b9f94392eae212e5" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/outdoor/seating/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Outdoor','Seating')">
+ Seating
+ </a>
+ </li>
+ <li>
+ <a href="/products/outdoor/tables/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Outdoor','Tables')">
+ Tables
+ </a>
+ </li>
+ <li>
+ <a href="/products/outdoor/accessories/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Outdoor','Accessories')">
+ Accessories
+ </a>
+ </li>
+ <li>
+ <a href="/products/outdoor/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Outdoor','Show all Outdoor')">
+ Show all Outdoor
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item> <hr />
+ <a href="/products/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','All products')">
+ <span>
+ All products
+ </span>
+ </a> 
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="ac5ac89ee4a84431e846cf029ef4937de" aria-expanded="false">
+ <span class="title">
+ Product Families
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="ac5ac89ee4a84431e846cf029ef4937de" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/shop-by-family/ambit/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Ambit')">
+ Ambit
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/compile-shelving-system/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Compile Shelving System')">
+ Compile Shelving System
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/connect-modular-sofa/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Connect Modular')">
+ Connect Modular
+ </a>
+ </li>
+ <li>
+ <a href="/sofa-experience/coltre/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Coltre')">
+ Coltre
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/couple-coffee-table/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Couple Coffee Table')">
+ Couple Coffee Table
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/cover-chair-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Cover')">
+ Cover
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/dots/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Dots')">
+ Dots
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/fiber-chair-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Fiber')">
+ Fiber
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/in-situ-modular-sofa/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','In Situ')">
+ In Situ
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/fine-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Fine Lamp')">
+ Fine Lamp
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/linear-steel-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Linear Steel')">
+ Linear Steel
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/linear-system-series/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Linear System')">
+ Linear System
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/midst-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Midst')">
+ Midst
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/mini-stacked-storage-system-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Mini Stacked')">
+ Mini Stacked
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/oslo-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Oslo')">
+ Oslo
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/outline-sofa-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Outline')">
+ Outline
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/settle-outdoor-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Settle Outdoor')">
+ Settle Outdoor
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/soft-table-series/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Soft Side')">
+ Soft Side
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/stacked-storage-system/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Stacked')">
+ Stacked
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/strand-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Strand')">
+ Strand
+ </a>
+ </li>
+ <li>
+ <a href="/products/shop-by-family/visu-chair-family/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Product Families','Visu')">
+ Visu
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item>
+<accordion-item>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" aria-controls="ac0bed3c150774d66b883191882695246" aria-expanded="false">
+ <span class="title">
+ Extras
+ <span class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="ac0bed3c150774d66b883191882695246" aria-hidden="true">
+ <ul class="main-menu__sub-nav">
+ <li>
+ <a href="/products/extras/spare-parts/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Extras','Spare parts')">
+ Spare parts
+ </a>
+ </li>
+ <li>
+ <a href="/products/extras/components/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Extras','Components & accessories')">
+ Components &amp; accessories
+ </a>
+ </li>
+ </ul>
+ </dd>
+ </dl>
+</accordion-item> <hr />
+ <a href="https://planner.muuto.com/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Product Planner')">
+ <span>
+ <em>↗</em>
+ Product Planner
+ </span>
+ </a> 
+ <a href="/configurator/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Configurable Products')">
+ <span>
+ Configurable Products
+ </span>
+ </a> 
+ <a href="/ar/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','AR Tool')">
+ <span>
+ AR Tool
+ </span>
+ </a> 
+ <a href="/sofa-experience/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Sofa Experience')">
+ <span>
+ Sofa Experience
+ </span>
+ </a> 
+ <a href="/lighting-guide/" class="link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Lighting guide')">
+ <span>
+ Lighting guide
+ </span>
+ </a> 
+ </accordion-group>
+ </div>
+ <div class="main-menu__go-back">
+ <button v-on:click="closeSubLevel()">
+ <span class="icon">
+ </span>
+ </button>
+ </div>
+ </div>
+ </li>
+ <li>
+ <a href="/designers/" class="main-menu__top-level-link link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Designers')"> Designers </a>
+ </li>
+ <li>
+ <a href="/stories/" class="main-menu__top-level-link link" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','Stories')"> Stories </a>
+ </li>
+ </ul>
+ </nav>
+<nav class="main-menu__service-nav" v-if="!isConfiguring">
+ <ul>
+ <li>
+ <a href="https://professionals.muuto.com/"
+ >
+ Professionals
+ </a>
+ </li>
+ <li>
+ <a href="https://professionals.muuto.com/login/"
+ >
+ Partner Login
+ </a>
+ </li>
+ <li>
+ <a href="/our-sustainable-perspectives/"
+ >
+ Sustainability
+ </a>
+ </li>
+ <li>
+ <a href="/content/about/our-story-a-space-that-just-feels-right/"
+ >
+ About
+ </a>
+ </li>
+ </ul>
+</nav>
+ <div class="main-menu__close">
+ <button aria-label="Close menu" v-on:click="close()" v-if="isOpen"> 
+ <span class="icon">
+ </span>
+ </button>
+ </div>
+ </div>
+ </div>
+ <div class="main-menu__actions" v-if="!isConfiguring">
+ <ul class="main-menu__actions-list">
+ <li>
+ <a href="/store-locator/" id="gotoStoreLocator" onclick="window.PushEvent('trackHeaderFooter','Header menu','Link click','store locator')">
+ <span class="icon" aria-hidden="true">
+ </span>
+ </a>
+ </li>
+ <li>
+ <button aria-label="Search" v-on:click="handleSearchClick(); $window.PushEvent('trackHeaderFooter', 'Header menu', 'Link click', 'search');">
+ <span class="icon" aria-hidden="true">
+ </span>
+ </button>
+ </li>
+ <li v-if="isMobile">
+ <button aria-label="Open menu" class="main-menu__open" v-on:click="open()"></button>
+ </li>
+ </ul>
+ </div>
+ </header>
+</main-menu><search-overlay inline-template class="search-overlay" search-page-uri="/search/" endpoint="/api" >
+ <section :class="{ 'is-active': isActive}" pre-search-term="" v-on:keydown.esc="close()" v-on:keydown.enter="submit()">
+ <div class="search-overlay__inner">
+ <header class="search-overlay__header">
+ <div class="search-field" role="search">
+ <button type="button" v-on:click="submit" class="search-overlay__search-trigger" aria-label="Search">
+ </button>
+ <div class="search-input__wrapper">
+ <label for="search-overlay-input" class="visually-hidden">Search</label>
+ <input type="search" id="search-overlay-input" class="search-input" placeholder="Search" ref="searchInput" v-model="searchTerm" v-on:keydown="handleKeyinput($event)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+ <div class="search-term" aria-hidden="true">${ searchTerm }</div>
+ <div class="search-term--suggestion" aria-hidden="true" :class="{ 'is-active': searchTermSuggestion != '' }" v-on:click="handleTermSuggestionClick">${ searchTermSuggestion }</div>
+ </div>
+ </div>
+ <button type="button" class="search-overlay__close" v-on:click="close()" aria-label="Close search">
+ </button>
+ </header>
+ <div class="search-overlay__content">
+ <h3 class="search-overlay__no-results" v-show="searchTerm && !searchLoading && productResults.length === 0">No results</h3>
+ <transition name="reveal-fade">
+ <div class="search-suggestions" v-if="showPopularSearches">
+ <div class="search-suggestions__headline">Popular searches</div>
+ <ul class="search-suggestions__list">
+ <li class="search-suggestions__suggestion">
+ <button class="link" ref="popular-search" v-on:click="handlePopularClick($event, 'Chair')">Chair</button>
+ </li>
+ </ul>
+ </div>
+ </transition>
+ <transition name="reveal-fade">
+ <div class="search-overlay__tag-list" v-if="tagResults.length">
+ <ul>
+ <li v-for="(tag, index) in tagResults" :key="index">
+ <a v-if="tag.count > 0" :href="tag.tagLink" class="link">${ tag.tag } (${ tag.count })</a>
+ <a v-else :href="tag.tagLink" class="link">${ tag.tag }</a>
+ </li>
+ </ul>
+ </div>
+ </transition>
+ <transition name="reveal-fade">
+ <div class="search-results" v-if="productResults.length">
+ <ul>
+ <li v-for="(product, index) in productResults" :key="index">
+ <product-line-search inline-template :product="product" context="search">
+ <article class="product-line product-line--search">
+<a class="product-line__inner" :href="product.link || product.productUrl" v-on:click="window.PushEvent('trackPDP', 'Product detail page', 'Addon choosen', product.name);">
+ <div class="product-line__product-image">
+ <figure>
+ <img :src="$formatOcctooImage(product.imageUrl, 'small')" loading="lazy" :alt="product.name">
+ </figure>
+ </div>
+ <div class="product-line__info" v-on:click="goToProduct">
+ <div class="product-line__product-info">
+ <p class="product-line__title">${ product.name }</p>
+ <p class="product-line__type">${ product.typeTitle }</p>
+ <div class="product-line__sku">Item no <span class="copy-text" :data-sku="product.sku" v-on:click="copyText($event, 'data-sku')">${ product.sku }</span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li v-for="(setting, settingIndex) in product.settings" :key="settingIndex">
+ ${ setting }
+ </li>
+ <li v-if="product.variantName">
+ ${ product.variantName}
+ </li>
+ </ul>
+ <div v-if="product.dispatchInfo" class="product-line__delivery">
+ </div>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ </div>
+</a>
+ </article>
+ </product-line-search>
+ </li>
+ </ul>
+ </div>
+ </transition>
+ <transition name="reveal-fade">
+ <div class="search-results" v-show="showGhostContent && searchLoading && productResults < 1">
+ <ul>
+ <li>
+ <article class="product-line product-line--ghost product-line--cart">
+ <div class="product-line__inner">
+ <figure class="product-line__product-image">
+ <img src="/static/assets/svg/logo.svg" alt="logo">
+ </figure>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a href="#go-to-product" class="product-line__title"><span class="ghost"></span></a>
+ <div class="product-line__type"><span class="ghost"></span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ </ul>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="buy-section--ghost">
+ <div class="quantity">
+ <span class="ghost"></span>
+ </div>
+ <div class="price">
+ <span class="ghost--small"></span><span class="ghost"></span>
+ </div>
+ </div>
+ </div>
+ </div>
+</article>
+ </li>
+ <li>
+ <article class="product-line product-line--ghost product-line--cart">
+ <div class="product-line__inner">
+ <figure class="product-line__product-image">
+ <img src="/static/assets/svg/logo.svg" alt="logo">
+ </figure>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a href="#go-to-product" class="product-line__title"><span class="ghost"></span></a>
+ <div class="product-line__type"><span class="ghost"></span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ </ul>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="buy-section--ghost">
+ <div class="quantity">
+ <span class="ghost"></span>
+ </div>
+ <div class="price">
+ <span class="ghost--small"></span><span class="ghost"></span>
+ </div>
+ </div>
+ </div>
+ </div>
+</article>
+ </li>
+ </ul>
+ </div>
+ </transition>
+ </div>
+ <transition name="reveal-fade">
+ <footer class="search-overlay__footer" v-if="productsTotalCount > 0">
+ <a :href="productsTotalLink" class="footer-button">
+ <span class="icon">
+</span>
+ View all (${ productsTotalCount.toLocaleString('da-DK') })
+ </a>
+ </footer>
+ </transition>
+ </div>
+ </section>
+</search-overlay><mini-cart inline-template class="mini-cart">
+ <div :class="{ 'is-active': isActive}" v-on:keydown.esc="close()" tabindex="0">
+ <div class="mini-cart__inner">
+ <div class="cart__empty" v-if="isLoaded && cartItemsCount == 0">
+ <div class="cart__empty-content">There are no items in your cart</div>
+ </div>
+ <div class="mini-cart__scroll">
+ <ul class="cart__ghost-list" v-if="!isLoaded && isActive">
+ <li>
+ <article class="product-line product-line--ghost product-line--minicart">
+ <div class="product-line__inner">
+ <figure class="product-line__product-image" aria-hidden="true">
+ </figure>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a href="#go-to-product" class="product-line__title"><span class="ghost"></span></a>
+ <div class="product-line__type"><span class="ghost"></span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ </ul>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="buy-section--ghost">
+ <div class="quantity">
+ <span class="ghost"></span>
+ </div>
+ <div class="price">
+ <span class="ghost--small"></span><span class="ghost"></span>
+ </div>
+ </div>
+ </div>
+ </div>
+ </article>
+ </li>
+ </ul>
+ <transition-group name="staggered-fade"
+ v-if="isLoaded && cartItemsCount > 0"
+ tag="ul"
+ class="cart__list"
+ v-bind:css="false"
+ v-on:enter="transitionEnter">
+ <li v-for="(cartItem, index) in cartItems" :key="cartItem.sku" ref="cartListItem" v-if="isLoaded && isActive && cartItemsCount > 0">
+ <product-line-cart inline-template :product="cartItem" cart-url="/api/carts/current/lineitems">
+ <article class="product-line product-line--minicart">
+ <div class="product-line__inner">
+ <a :href="product.productUrl" class="product-line__product-image">
+ <figure>
+ <img loading="lazy" :src="$formatOcctooImage(product.imageUrl, 'small')" :alt="product.name">
+ </figure>
+ </a>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a :href="product.productUrl" class="product-line__title">${ product.name }</a>
+ <a :href="product.productUrl" class="product-line__type">${ product.typeTitle }</a>
+ <div class="product-line__sku">Item No. <span class="copy-text" :data-sku="product.sku" v-on:click="copyText($event, 'data-sku')">${ product.sku }</span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li v-for="(setting, settingIndex) in product.settings" :key="settingIndex">
+ ${ setting }
+ </li>
+ </ul>
+ <div v-if="product.dispatchInfo" class="product-line__delivery">
+ Estimated dispatch time: <br>
+ <span>${ product.dispatchInfo }</span>
+ </div>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="product-line__product-remove">
+ <button aria-label="Remove product" v-on:click="removeProduct(product)">
+ </button>
+ </div>
+ </div>
+ </div>
+ </article>
+ </product-line-cart>
+ </li>
+ </transition-group>
+ </div>
+ <div class="cart__bottom" v-if="isLoaded && cartItemsCount > 0">
+ <div class="cart__tools">
+ Items (${ cartItemsCount })
+ </div>
+ <div class="cart__total">
+ <div>
+ <div class="cart__total-price">${ subTotal }</div>
+ Subtotal
+ </div>
+ <div>
+ <a href="/cart/" class="button button--primary">View cart</a>
+ </div>
+ </div>
+ </div>
+ </div>
+ </div>
+</mini-cart>
+ <main>
+<reconfigurator inline-template
+ product-name-headline="Beam Portable Lamp"
+ product-name="Beam Portable Lamp"
+ :product-type="'STANDARD'"
+ :product-id="'Beam-Portable-Lamp'"
+ :system-text='{"galleryText":"See full gallery","configuratorButtonText":"Customize","plannerButtonText":"Plan your own","addonsButtonText":"View add-ons","selectVariantText":"Color","selectAttributeText":"Size","addToCartText":"Add to cart","inCartText":"Added","addedToCartText":"Added to cart","variantName":"Color","loadingText":"Please wait...","loadingNextStepText":"Loading next step...","customizableText":"Customizable","stepText":"Step","defaultOptionsText":"See all","specialOptionsText":"Popular colors","cancelText":"Cancel","backText":"Back","nextText":"Next","finishText":"Finish","colorText":"[Earthy] , [Shiny]","noResultsText":"No results","variantDeleteHeadline":"Sure you want to delete?","variantDeleteConfirm":"Yes","variantDeleteCancel":"No","allTypesText":"All"}'
+ :unit-price="'EUR 349,00'"
+ :cylindo-sku="''"
+ :sku="'BEAPOR2602'"
+ :planner-href="''"
+ :presentation-tiles='[{"media":{"type":"image","src":"https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/56f085c5-6a83-514f-a68f-5dc3f04d4064/Beam-portable-lamp-black-angle-muuto-5000x5000.webp","alt":""},"isDouble":false,"isPackshot":true,"productLabel":{"text":null,"cssThemeName":null},"galleryId":0},{"media":{"type":"image","src":"https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/2ac2ac74-e009-5d44-b2e2-0d99dde76fba/beam-portable-lamp-polished-aluminum-re-norm-table-130-light-blue-org.webp","alt":""},"isDouble":false,"isPackshot":false,"galleryId":1},{"isDesigner":true,"name":"Tom Chung","description":"\u003cp\u003eTom Chung is an independent industrial designer who established his eponymous studio in 2016. Based in Toronto, the studio maintains a focus on industrial objects and interior spaces. Forming a unique design process that combines contemporary culture and local industry, the studio creates context driven industrial design pieces for domestic, institutional, and public environments.\u003c/p\u003e","media":{"type":"image","src":"/globalassets/content-media/images/designer/tom-chung/tom-chung-studio-visit-low-res-13.jpg"},"portraitImageUrl":"/globalassets/content-media/images/designer/tom-chung/tom-chung-studio-visit-low-res-13.jpg","designerPageUrl":"/designers2/tom-chung/","city":"","country":"","designerLabel":null,"designerTheme":""},{"isTextTile":true,"name":"Intuitive user-friendliness","description":"\u003cp\u003eThe Beam Lamp mimics a single ray of light that travels through a round tube with its dimmer allowing the user to change the volume of light omitted from both ends of the cylinder shape\u003c/p\u003e","icon1":"","icon2":"","icon3":"","icon1Text":null,"icon2Text":null,"icon3Text":null,"textileTheme":"muuto-theme muuto-theme--apple-green-and-blue"},{"media":{"type":"image","src":"https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/96a6ecac-d9ff-5a99-a65f-886fa5734a86/beam-portable-polished-alu-ridge-planter-taupe-org.webp","alt":""},"isDouble":false,"galleryId":2}]'
+ :has-attributes="true"
+ :attribute-lists='null'
+ :has-variants="true"
+ :is-configured="true"
+ :variant-code="'BEAPOR2602'"
+ :variant-lists='[{"name":"Inspiration","isEditable":false,"items":[{"name":"Black","variantCode":"BEAPOR2602","href":"/product/Beam-Portable-Lamp--BEAPOR26/BEAPOR2602/","image":{"src":"https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/56f085c5-6a83-514f-a68f-5dc3f04d4064/Beam-portable-lamp-black-angle-muuto-5000x5000.webp"},"isActive":true},{"name":"Polished Aluminum","variantCode":"BEAPOR2605","href":"/product/Beam-Portable-Lamp--BEAPOR26/BEAPOR2605/","image":{"src":"https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/6fa3ef69-aecc-5240-969c-d0d1cf77b665/Beam-portable-lamp-polished-aluminum-angle-muuto-5000x5000.webp"},"isActive":false}],"isSelected":true}]'
+ variant-fallback-name="Black"
+ :variant-lists-init-index="0" 
+ :has-addons="true"
+ :has-tile-anchor="true"
+ :logged-in="false"
+ :can-add-to-cart="false"
+ :can-see-lead-times="false"
+ :start-frame="1"
+ :additional-links='[]'
+ :cylindo-features='{}'
+ :nav-link-url="'/store-locator/'"
+ :nav-link-text="'Find nearest store'"
+ :vat-label="'Recommended retail price incl. VAT'"
+ :vat-label-additional="'Additional fees, customs and freight may apply'"
+ switch-mode-notice='&lt;span&gt;Are you a &lt;a href=&quot;https://professionals.muuto.com/&quot; onclick=&quot;window.PushEvent(&#x27;trackPDP&#x27;, &#x27;Product detail page&#x27;,&#x27;Professional&#x27;,&#x27;Professional&#x27;)&quot;&gt;Professional&lt;/a&gt; or &lt;a href=&quot;https://professionals.muuto.com/login/?returnUrl=%2Fproduct%2F%3FproductId%3DBeam-Portable-Lamp%26masterId%3DBEAPOR26%26finishedGoodId%3DBEAPOR2602&quot; onclick=&quot;window.PushEvent(&#x27;trackPDP&#x27;, &#x27;Product detail page&#x27;,&#x27;Professional&#x27;,&#x27;Retailer&#x27;)&quot;&gt;Retailer&lt;/a&gt;?&lt;/span&gt;'
+ :dispatch-info="'3-5 working days'"
+ :delivery-label="'Estimated dispatch time'"
+ :quantity-in-button="false"
+ :colli="1"
+ :minimum-order-quantity="1"
+ :is-colli-restricted="false"
+ :base-url="'/product/Beam-Portable-Lamp'"
+ :configurator-product="'Beam-Portable-Lamp'"
+ :sales-code="'102'"
+ :discount-percentage="0"
+ :discount-display-mode="'WebsiteOverridesPrice'"
+ :is-north-american-user="false"
+ :cylindo-texts='{"messageLabel":null,"messageBody":null,"messageButton":null,"dragToRotate":null,"doubleTapToZoom":null,"tapToInteract":null,"clickToZoom":null,"errorMessage":null}'
+ :gallery-image-count="8"
+ :product-label='null'
+>
+ <section class="reconfigurator" :style="overallStyle" :class="{'is-configuring': isConfiguring, 'is-focused': viewMode === 'MOBILE_FOCUS', 'has-ctas': mobileHasLeftCTA }">
+ <div class="reconfigurator-presentation" :class="{'is-inactive': mobileControlsInFocus}">
+ <div v-if="isConfiguring" class="reconfigurator-presentation--configure">
+ <cylindo-viewer-v5 class="reconfigurator-presentation__viewer" ref="presentation"
+ v-if="isMobile" :use-state-sku="true" :cylindo-features="cylindoFeatures"
+ :texts="cylindoTexts" :start-frame="startFrame">
+ </cylindo-viewer-v5>
+ <ul v-else ref="presentation" class="reconfigurator-presentation__tiles">
+ <cylindo-viewer-v5 class="reconfigurator-presentation__viewer" :use-state-sku="true"
+ :cylindo-features="cylindoFeatures" :texts="cylindoTexts" :start-frame="startFrame">
+ </cylindo-viewer-v5>
+ <presentation-tile v-for="(item,index) in cylindoCrops"
+ :is-interactive="false"
+ :is-packshot="true"
+ :key="currentCylindoSku + cylindoFeatureString + index"
+ :media="{
+ type: 'image',
+ src: `https://content.cylindo.com/api/v2/${cylindoAccountId}/products/${currentCylindoSku}/frames/${item.frame}?${cylindoFeatureString}crop=(${item.posX},${item.posY},${item.width},${item.height})&zoom=${item.zoom}k&background=F9F8F2`,
+ srcLrg: `https://content.cylindo.com/api/v2/${cylindoAccountId}/products/${currentCylindoSku}/frames/${item.frame}?${cylindoFeatureString}crop=(${item.posX*2},${item.posY*2},${item.width*2},${item.height*2})&zoom=${item.zoomLrg}k&background=F9F8F2`
+ }">
+ </presentation-tile>
+ </ul>
+ </div>
+ <div v-else class="reconfigurator-presentation--pdp">
+ <ul ref="presentation" class="reconfigurator-presentation__tiles">
+ <presentation-tile :gallery-id="item.galleryId"
+ :is-double="item.isDouble"
+ :is-packshot="item.isPackshot"
+ :is-cylindo="item.isCylindo"
+ :start-frame="startFrame"
+ :is-content="item.isContent"
+ :is-designer="item.isDesigner"
+ :is-text-tile="item.isTextTile"
+ :icon1="item.icon1"
+ :icon2="item.icon2"
+ :icon3="item.icon3"
+ :icon1-text="item.icon1Text"
+ :icon2-text="item.icon2Text"
+ :icon3-text="item.icon3Text"
+ :textile-theme="item.textileTheme"
+ :name="item.name"
+ :anchor="item.anchor || null"
+ :description="item.description"
+ :text-color="item.textColor"
+ :background-color="item.backgroundColor"
+ :cylindo-sku="item.cylindoSku"
+ :cylindo-features="item.cylindoFeatures"
+ :cylindo-texts="cylindoTexts"
+ :media="item.media"
+ :portrait-image-url="item.portraitImageUrl"
+ :designer-page-url="item.designerPageUrl"
+ :designer-theme="item.designerTheme"
+ :designer-label="item.designerLabel"
+ :city="item.city"
+ :country="item.country"
+ :key="(isMobile ? 'mobile-tile-' : 'desktop-tile-') + index"
+ :has-a-r-callback="configuratorHasARHandler"
+ :product-label="item.productLabel"
+ v-for="(item, index) in (isMobile ? presentationTiles : presentationTilesConstrained)">
+ </presentation-tile>
+ </ul>
+ <ul class="reconfigurator-presentation__nav" :style="{color: menuColor || 'currentColor'}">
+ <li v-for="(item, index) in presentationTiles" :key="index" class="reconfigurator-presentation__bullet" :class="{'is-active': index === presentationActiveSlideIndex}"></li>
+ </ul>
+ </div>
+ </div>
+ <div class="reconfigurator-controls" ref="controls" v-cloak>
+ <div v-if="isConfiguring" class="reconfigurator-controls__inner reconfigurator-controls__inner--configure" ref="controlsInner">
+ <div class="reconfigurator-controls__loader" v-if="!stepData && stepLoading">
+ <div class="spinner spinner--large"></div>
+ <p>${systemText.loadingText}</p>
+ </div>
+ <div class="reconfigurator-controls__loader" v-if="stepData && stepLoading">
+ <div class="spinner spinner--large"></div>
+ <p>${systemText.loadingNextStepText}</p>
+ </div>
+ <div class="reconfigurator-controls__loader" v-if="stepData && !stepLoading && variantLoading">
+ <div class="spinner spinner--large"></div>
+ </div>
+ <h6 class="reconfigurator-controls__trumpet"><span>${systemText.customizableText}</span></h6>
+ <button class="reconfigurator-controls__close" v-on:click="cancelConfigureClickHandler" v-if="!isMobileFocusedMode">
+ </button>
+ <header class="reconfigurator-controls__header reconfigurator-controls__header--configure" v-if="stepData && !isMobileFocusedMode">
+ <h5 v-if="stepData && !isNaN(stepData.currentStep)">${systemText.stepText} ${recalculatedCurrentStep()}</h5>
+ </header>
+ <configure-panels v-if="stepData" :system-text="systemText"></configure-panels>
+ <nav class="reconfigurator-controls__nav" ref="controlsInnerNav" v-if="stepData && currentStep > -1 && totalSteps > -1" :class="{'is-loading': stepLoading || variantLoading}">
+ <div>
+ <h3 v-if="stepData && stepData.variantInfo">
+ <span v-if="stepData.variantInfo.formattedDiscountedPrice" class="reconfigurator-controls__price--original">${stepData.variantInfo.formattedPrice}</span>
+ ${stepData.variantInfo.formattedDiscountedPrice || stepData.variantInfo.formattedPrice}
+ </h3>
+ <p v-if="stepData && stepData.variantInfo">
+ ${vatLabel}
+ <button class="tooltip-button" v-on:click="event=>openToolTip({event:event,txt:vatLabel+'\n'+vatLabelAdditional})">
+ </button>
+ </p>
+ </div>
+ <div>
+ <button class="button button--back" v-on:click="getPreviousStepData" v-if="currentStep > (autoSkippedMasterStep ? 1 : 0)">${systemText.backText}</button>
+ <button class="button button--cancel" v-on:click="cancelConfigureClickHandler" v-else>${systemText.cancelText}</button>
+ <button class="button button--next" v-on:click="getNextStepData" v-if="currentStep < totalSteps-1">${systemText.nextText}</button>
+ <button class="button button--finish" v-on:click="finishConfigureHandler" v-else>${systemText.finishText}</button>
+ </div>
+ </nav>
+ <nav class="reconfigurator-controls__nav" ref="controlsInnerNav" v-else-if="stepData">
+ <div>
+ </div>
+ <div>
+ <button class="button button--close" v-on:click="cancelConfigureClickHandler">${systemText.cancelText}</button>
+ </div>
+ </nav>
+ </div>
+ <div v-else class="reconfigurator-controls__inner reconfigurator-controls__inner--pdp">
+ <header class="reconfigurator-controls__header reconfigurator-controls__header--pdp" :class="{'reconfigurator-controls__header--no-subheadline': !productNameSubheadline}" ref="controlsHeader">
+ <product-label class="product-label" :class="productLabel.cssThemeName ? `muuto-theme muuto-theme--${productLabel.cssThemeName}` : ''" v-if="productLabel">${productLabel.text}</product-label>
+ <h3>${productNameHeadline}</h3>
+ <h5 v-if="productNameSubheadline">${productNameSubheadline}</h5>
+ <h4 v-if="isMobile">
+ <span>${unitPrice}</span>
+ <button class="tooltip-button" v-on:click="event=>openToolTip({event:event,txt:vatLabel+'\n'+vatLabelAdditional})">
+ </button>
+ </h4>
+ </header>
+ <div class="reconfigurator-controls__options" ref="controlsOptions">
+ <variant-options v-if="hasVariants && (!isMobile || (isMobile && !onlyOneVariant))"
+ :label-text="systemText.selectVariantText"
+ :variant-lists="variantLists"
+ :variant-lists-init-index="0"
+ :variant-fallback-name="variantFallbackName">
+ </variant-options>
+ <attribute-options v-if="hasAttributes"
+ v-for="(item,index) in attributeLists"
+ :key="item.name"
+ :attribute-list="item">
+ </attribute-options>
+ <div class="reconfigurator-controls__buy-section buy-section" v-if="isMobile">
+ <a v-if="!canAddToCart"
+ class="button button--primary addtocart-button"
+ :href="navLinkUrl">
+ <span>${navLinkText}</span>
+ </a>
+ <a v-else-if="!isConfigured && !hasVariants && productType === 'CONFIGURABLE'"
+ class="button button--primary addtocart-button"
+ href="?configure=true">
+ <span>${addToCartText}</span>
+ </a>
+ <span v-else class="buy-section__addtocart-wrapper">
+ <button class="button button--primary addtocart-button"
+ v-on:click="addToCart"
+ :class="{ 'is-disabled': doingBasketUpdate || isDisabled }"
+ :disabled="isDisabled">
+ <span class="post-title" :class="{'is-visible': currentQuantity > 0 && showingAddedText}">${currentQuantity} ${systemText.inCartText}</span>
+ <span class="pre-title" :class="{'is-visible': !currentQuantity > 0 || !showingAddedText}">${systemText.addToCartText}</span>
+ <span class="spinner spinner--white spinner--tiny" :class="{ 'is-visible': doingBasketUpdate }"></span>
+ </button>
+ </span>
+ </div>
+ </div>
+ <div class="reconfigurator-controls__quantity" v-if="isMobile && canAddToCart" :class="{'is-active': mobileQuantityActive}">
+ <quantity-mobile v-on:emit-quantity-update="onQuantityUpdate"
+ v-on:emit-quantity-invalid="onQuantityInvalid"
+ :quantity="currentQuantity">
+ </quantity-mobile>
+ </div>
+ <div class="reconfigurator-controls__cta" v-if="showCTAs">
+ <span class="reconfigurator-controls__cta__wrapper" v-if="productType === 'COMPOUND'">
+ <button class="cta-button for-configurator" v-on:click="()=>ctaClickHandler('configure')">
+ <img aria-hidden="true" src="/static/assets/images/reconfigurator/color-wheel.png">
+ <span>Customise</span>
+ </button>
+ <a class="cta-button for-planner" :href="plannerHref" target="_blank">
+ <img aria-hidden="true" src="/static/assets/images/reconfigurator/color-wheel.png">
+ <span>${systemText.plannerButtonText}</span>
+ </a>
+ </span>
+ <button v-else-if="productType === 'CONFIGURABLE'" class="cta-button for-configurator" v-on:click="()=>ctaClickHandler('configure')">
+ <img aria-hidden="true" src="/static/assets/images/reconfigurator/color-wheel.png">
+ <span>${systemText.configuratorButtonText}</span>
+ </button>
+ <a v-else-if="productType === 'PLANNABLE'" class="cta-button for-planner" :href="plannerHref" target="_blank">
+ <img aria-hidden="true" src="/static/assets/images/reconfigurator/color-wheel.png">
+ <span>${systemText.plannerButtonText}</span>
+ </a>
+ <button v-if="hasAddons && !isMobile" class="cta-button cta-button--link for-addons" v-on:click="()=>ctaClickHandler('addons')">
+ <span>${systemText.addonsButtonText}</span>
+ </button>
+ <button v-if="isMobile && presentationTileWithAnchor" class="cta-button for-anchor" v-on:click="()=>ctaClickHandler('anchor')" :style="{backgroundColor: presentationTileWithAnchor.buttonColor}">
+ <img loading="lazy" v-if="presentationTileWithAnchor.image" :src="presentationTileWithAnchor.image.src" :alt="presentationTileWithAnchor.image.alt" />
+ </button>
+ <button v-if="isMobile && presentationTileWithCylindoViewer && presentationTileARUrl" class="cta-button for-ar" v-on:click="()=>ctaClickHandler('ar')">
+ <img aria-hidden="true" src="/static/assets/svg/ar_small.svg">
+ <span><strong><em>A</em></strong><strong><em>R</em></strong></span>
+ </button>
+ <a v-if="!isMobile && additionalLinks" v-for="(item,index) in additionalLinks" class="cta-button for-link" :href="item.href">
+ <span>${item.label} ↗</span>
+ </a>
+ </div>
+ <div class="reconfigurator-controls__info" v-if="isMobile">
+ <div class="reconfigurator-controls__info__top" :class="{'has-dispatchinfo': dispatchInfo && canSeeLeadTimes, 'has-modeswitch': switchModeNotice, 'has-addons': hasAddons || additionalLinks}">
+ <p class="dispatch-info" v-if="dispatchInfo && canSeeLeadTimes">
+ ${deliveryLabel} ${ dispatchInfo }
+ </p>
+ <button class="cta-button for-addons" v-if="hasAddons" v-on:click="()=>ctaClickHandler('addons')">
+ <span>${systemText.addonsButtonText}</span>
+ </button>
+ <a v-if="isMobile && additionalLinks" v-for="(item,index) in additionalLinks" class="cta-button for-link" :href="item.href">
+ <span>${item.label} ↗</span>
+ </a>
+ <p class="switch-mode-notice" v-if="switchModeNotice && switchModeNotice.length > 0" v-html="switchModeNotice"></p>
+ </div>
+ <div>
+ <p><em>${systemText.variantName}:</em> ${getActiveVariantName}</p>
+ <p v-for="(item,index) in attributeLists"><em>${getAttributeName(index)}:</em> ${getActiveAttributeName(index)}</p>
+ </div>
+ </div>
+ <div class="reconfigurator-controls__buy-section" v-if="!isMobile">
+ <buy-section inline-template
+ class="buy-section buy-section--reconfigurator-context"
+ master-id="BEAPOR26"
+ product-name="Beam Portable Lamp"
+ variant-fallback-name="Black"
+ :nav-link-url="navLinkUrl"
+ :nav-link-text="navLinkText"
+ :add-to-cart-text="systemText.addToCartText"
+ :added-to-cart-text="systemText.addedToCartText"
+ :delivery-label="deliveryLabel"
+ :dispatch-info="dispatchInfo"
+ :vat-label="vatLabel"
+ :vat-label-additional="vatLabelAdditional"
+ :switch-mode-notice="switchModeNotice"
+ :logged-in="false"
+ :can-add-to-cart="false"
+ :can-see-lead-times="false"
+ :is-colli-restricted="false"
+ :colli="1"
+ :sku="variantCode"
+ :unit-price="unitPrice"
+ :quantity-in-button="quantityInButton"
+ :minimum-order-quantity="minimumOrderQuantity"
+ context="pdp"
+ cart-url="/api/carts/current/lineitems">
+ <div :class="{ 'is-loaded': isLoaded }">
+ <div class="buy-section__inner">
+ <div class="buy-section__price--ghost">
+ <span></span>
+ <span></span>
+ </div>
+ <div class="buy-section__price">
+ <span v-if="price">${ price }</span>
+ <div class="buy-section__vat" v-if="vatLabel && vatLabel.length > 0">
+ <span v-if="vatLabel">${ vatLabel }</span>
+ <button aria-label="VAT Information" v-if="vatLabelAdditional" class="tooltip-button" v-on:click="event=>{openToolTip({event:event,txt:vatLabelAdditional})}">
+ </button>
+ </div>
+ </div>
+ <div class="buy-section__delivery" v-if="canSeeLeadTimes">
+ <div v-if="deliveryLabel">${ deliveryLabel }</div>
+ <div v-if="dispatchInfo" class="buy-section__delivery-duration">${ dispatchInfo }</div>
+ </div>
+ <div class="buy-section__quantity">
+ <div v-if="canAddToCart" class="quantity-selector">
+ <div class="quantity-selector__inner">
+ <div class="quantity-selector__inputs">
+ <button aria-label="Decrease quantity" class="quantity-selector__input__minus" v-on:click="decrement">
+ </button>
+ <button aria-label="Increase quantity" class="quantity-selector__input__plus" v-on:click="increment">
+ </button>
+ <div class="quantity-selector__input__field">
+ <input id="quantityInput" ref="quantityInput" type="number" v-on:keydown="validateQuantityInput" v-model.number="quantity" maxlength="3" class="quantity-input">
+ <label class="sr-only" for="quantityInput">Quantity</label>
+ </div>
+ </div>
+ </div>
+ </div>
+ <div class="buy-section__addtocart-wrapper">
+ <a v-if="!canAddToCart" :href="navLinkUrl" class="cta-button cta-button--submit" onclick="window.PushEvent('trackPDP', 'Product detail page', 'Find a store click', 'PDP')">${ navLinkText || navLinkUrl}</a>
+ <a v-else-if="!$parent.isConfigured && !$parent.hasVariants && $parent.productType === 'CONFIGURABLE'" href="?configure=true" class="cta-button cta-button--submit">${ addToCartText}</a>
+ <button v-else class="cta-button cta-button--full cta-button--submit addtocart-button" v-on:click="addToCart" :class="{ 'is-disabled': doingBasketUpdate || isDisabled, 'addedToCart': isAddedToCart }" :disabled="isDisabled">
+ <span class="post-title" :class="{ 'is-visible': isAddedToCart }">${ addedToCartText }</span>
+ <span class="pre-title" :class="{ 'is-visible': !isAddedToCart && !doingBasketUpdate }">${ addToCartText }</span>
+ <span class="spinner spinner--white spinner--tiny" :class="{ 'is-visible': doingBasketUpdate }"></span>
+ </button>
+ </div>
+ </div>
+ <p class="switch-mode-notice" v-if="switchModeNotice && switchModeNotice.length > 0" v-html="switchModeNotice"></p>
+ <div class="buy-section__colli-desc" v-if="colliDescription">${colliDescription}</div>
+ </div>
+ </div>
+ </buy-section>
+ </div>
+ </div>
+</div>
+ <options-overlay :system-text="systemText"></options-overlay>
+ <material-group-info-overlay></material-group-info-overlay>
+ <zoom-overlay></zoom-overlay>
+ <button class="reconfigurator__gallery-button" v-if="!isMobile && !isConfiguring" v-on:click="()=>openMosaicSliderOverlay(0)">
+ <span>${systemText.galleryText}</span>
+ </button>
+ </section>
+</reconfigurator>
+<addons-overlay inline-template
+ :product-id="'Beam-Portable-Lamp'"
+ :variant-id="'BEAPOR2602'"
+ :can-add-to-cart="false"
+ :logged-in="false"
+ addons-headline="Add-ons"
+ addons-close-label="Done">
+ <section class="addons-overlay" :class="{'is-active': isActive}" v-cloak v-on:keydown.esc="close" tabindex="-1" :inert="isActive ? null : ''">
+ <div class="addons-overlay__inner">
+ <button class="addons-overlay__close" v-on:click="close">
+ </button>
+ <header class="addons-overlay__header">
+ <h3>Add-ons</h3>
+ </header>
+ <div class="overlay-products">
+ <ul class="cart__ghost-list" v-if="isLoading">
+ <li>
+ <article class="product-line product-line--ghost product-line--cart">
+ <div class="product-line__inner">
+ <figure class="product-line__product-image">
+ <img src="/static/assets/svg/logo.svg" alt="logo">
+ </figure>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a href="#go-to-product" class="product-line__title"><span class="ghost"></span></a>
+ <div class="product-line__type"><span class="ghost"></span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ </ul>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="buy-section--ghost">
+ <div class="quantity">
+ <span class="ghost"></span>
+ </div>
+ <div class="price">
+ <span class="ghost--small"></span><span class="ghost"></span>
+ </div>
+ </div>
+ </div>
+ </div>
+</article>
+ </li>
+ <li>
+ <article class="product-line product-line--ghost product-line--cart">
+ <div class="product-line__inner">
+ <figure class="product-line__product-image">
+ <img src="/static/assets/svg/logo.svg" alt="logo">
+ </figure>
+ <div class="product-line__info">
+ <div class="product-line__product-info">
+ <a href="#go-to-product" class="product-line__title"><span class="ghost"></span></a>
+ <div class="product-line__type"><span class="ghost"></span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ <li>
+ <span class="ghost"></span>
+ </li>
+ </ul>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ <div class="buy-section--ghost">
+ <div class="quantity">
+ <span class="ghost"></span>
+ </div>
+ <div class="price">
+ <span class="ghost--small"></span><span class="ghost"></span>
+ </div>
+ </div>
+ </div>
+ </div>
+</article>
+ </li>
+ </ul>
+ <ul v-else-if="products && products.length > 0" class="addons-overlay__list">
+ <li v-for="(product, index) in products" :key="index">
+ <product-line-addons inline-template :product="product" context="search" :show-extra-product-info="false">
+ <article class="product-line product-line--addons">
+<a class="product-line__inner" :href="product.link || product.productUrl" v-on:click="window.PushEvent('trackPDP', 'Product detail page', 'Addon choosen', product.name);">
+ <div class="product-line__product-image">
+ <figure>
+ <img :src="$formatOcctooImage(product.imageUrl, 'small')" loading="lazy" :alt="product.name">
+ </figure>
+ </div>
+ <div class="product-line__info" v-on:click="goToProduct">
+ <div class="product-line__product-info">
+ <p class="product-line__title">${ product.name }</p>
+ <p class="product-line__type">${ product.typeTitle }</p>
+ <div class="product-line__sku">Item no <span class="copy-text" :data-sku="product.sku" v-on:click="copyText($event, 'data-sku')">${ product.sku }</span></div>
+ </div>
+ <div class="product-line__extra-info">
+ <ul>
+ <li v-for="(setting, settingIndex) in product.settings" :key="settingIndex">
+ ${ setting }
+ </li>
+ <li v-if="product.variantName">
+ ${ product.variantName}
+ </li>
+ </ul>
+ <div v-if="product.dispatchInfo" class="product-line__delivery">
+ </div>
+ </div>
+ </div>
+ <div class="product-line__price-section">
+ </div>
+</a>
+ </article>
+ </product-line-addons>
+ </li>
+ </ul>
+ <p v-else class="addons-overlay__empty">No add-ons available.</p>
+ </div>
+ <footer class="addons-overlay__footer">
+ <button class="footer-button" v-on:click="close">Done</button>
+ </footer>
+ </div>
+ </section>
+</addons-overlay>
+<tooltip inline-template>
+ <div class="tooltip" :style="{'--pos-x': tooltipPosX + 'px', '--pos-y': tooltipPosY + 'px'}"
+ :class="{'is-active': isActive}">
+ <p>${tooltipText}</p>
+ <button aria-label="Close" class="tooltip__close" v-on:click="closeToolTip()">
+ </button>
+ </div>
+</tooltip>
+ <section class="section reconfigurator-product-description">
+ <div class="article-manchet__text article-manchet__text--full article-manchet__text--less-indent">
+ <div>
+ The Beam Portable Lamp is a high-end lighting solution with a modern expression and intuitive user-friendliness. Featuring a unique cylindrical design, it emits light from both ends and allows users to select between three different light intensities using a playful dial. Its portable format makes it easy to place on tables or shelves, providing direct light or an ambient glow. With an IP56 rating, it&#x2019;s also suitable for outdoor use. Designed for longevity, the lamp is crafted from anodized aluminum and features a user-replaceable light source. Compact and versatile, it functions as an accent light, an atmospheric detail, or a sculptural object.
+ </div>
+ </div>
+ </section>
+<section class="section pdp-product-information">
+ <accordion-group>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger"
+ type="button"
+ id="accordion-4ec7cbb9-trigger"
+ aria-controls="accordion-4ec7cbb9-content"
+ aria-expanded="false"
+ onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Product description')">
+ <span class="title">
+ Product description
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content"
+ id="accordion-4ec7cbb9-content"
+ aria-labelledby="accordion-4ec7cbb9-trigger"
+ aria-hidden="true">
+ <div class="rich-text">
+ <div>The Beam Portable Lamp is a high-end lighting solution with a modern expression and intuitive user-friendliness. Featuring a unique cylindrical design, it emits light from both ends and allows users to select between three different light intensities using a playful dial. Its portable format makes it easy to place on tables or shelves, providing direct light or an ambient glow. With an IP56 rating, it’s also suitable for outdoor use. Designed for longevity, the lamp is crafted from anodized aluminum and features a user-replaceable light source. Compact and versatile, it functions as an accent light, an atmospheric detail, or a sculptural object.</div>
+ <table><tbody>
+ <tr>
+ <td>Color:</td>
+ <td>Black</td>
+ </tr>
+ <tr>
+ <td>Old item no.:</td>
+ <td>12190</td>
+ </tr>
+ <tr>
+ <td>New item no.:</td>
+ <td>BEAPOR2602</td>
+ </tr>
+ <tr>
+ <td>Height:</td>
+ <td>26,20 cm / 10.30 in</td>
+ </tr>
+ <tr>
+ <td>Width:</td>
+ <td>18,70 cm / 7.40 in</td>
+ </tr>
+ <tr>
+ <td>Depth:</td>
+ <td>8,70 cm / 3.40 in</td>
+ </tr>
+ <tr>
+ <td>Diameter:</td>
+ <td>7,00 cm / 2.80 in</td>
+ </tr>
+ <tr>
+ <td>Cord length:</td>
+ <td>100,00 cm / 39.50 in</td>
+ </tr>
+ <tr>
+ <td>Colli:</td>
+ <td>1</td>
+ </tr>
+ </tbody></table>
+ <p>
+ <strong>Download product fact sheet:</strong><br>
+ <a href="https://download.muuto.com/digitalshowroom/#/product/406291477552974?tag=159045192268634" target="_blank" onclick="window.PushEvent('trackPDP','Product detail page','Accordion download','Product description - Product fact sheet')">
+ <em>-</em>
+ Product fact sheet
+ </a>
+ </p>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-c0a2b986-trigger" aria-controls="accordion-c0a2b986-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Product Material')">
+ <span class="title">Product Material<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-c0a2b986-content" aria-labelledby="accordion-c0a2b986-trigger" aria-hidden="true">
+ <div class="rich-text">The lamp is battery-powered, dimmable, and portable, delivering up to 10 hours of use at 100% intensity, 19 hours at 50%, and 48 hours at 20%. It is rated IP56.
+The lamp body, and head are made from extruded and anodized aluminum for colored versions, and from extruded, polished, and anodized aluminum for polished versions. The diffuser is made from injection-molded opaque polycarbonate (PC), and the cord is made from extruded TPE. The lamp is produced without intentionally added PFAS.
+Two built-in, energy-efficient, user-replaceable LED light sources are included. Lifetime is defined as the point when lumen maintenance reaches 70% of the initial output (LM70); the light sources have an LM70 of 100,000 hours.
+The charging dock is made from injection-molded polycarbonate (PC) and includes a USB-C cable. The lamp is compatible with both the Portable Lamp Charging Station and the Portable Charging Dock.</div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-542e5945-trigger" aria-controls="accordion-542e5945-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Care instructions')">
+ <span class="title">Care instructions<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-542e5945-content" aria-labelledby="accordion-542e5945-trigger" aria-hidden="true">
+ <div class="rich-text">The lamp should be cleaned with a soft, dry cloth. The power must always be switched off before cleaning. The lamp must always be charged indoors.</div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-c0e17b3b-trigger" aria-controls="accordion-c0e17b3b-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Shipping information')">
+ <span class="title">Shipping information<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-c0e17b3b-content" aria-labelledby="accordion-c0e17b3b-trigger" aria-hidden="true">
+ <div class="rich-text">
+ <table><tbody>
+ <tr>
+ <td>Packaging Height:</td>
+ <td>1,12 m</td>
+ </tr>
+ <tr>
+ <td>Packaging length:</td>
+ <td>0,32 m</td>
+ </tr>
+ <tr>
+ <td>Packaging width:</td>
+ <td>0,27 m</td>
+ </tr>
+ <tr>
+ <td>Gross weight:</td>
+ <td>2,31 kg</td>
+ </tr>
+ <tr>
+ <td>Net weight:</td>
+ <td>1,20 kg</td>
+ </tr>
+ <tr>
+ <td>Shipper colli:</td>
+ <td>1</td>
+ </tr>
+ <tr>
+ <td>Tariff code:</td>
+ <td>9405219090</td>
+ </tr>
+ <tr>
+ <td>EAN:</td>
+ <td>5713292842467</td>
+ </tr>
+ <tr>
+ <td>Estimated lead time:</td>
+ <td>3-5 working days</td>
+ </tr>
+ </tbody></table>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-bf8771bc-trigger" aria-controls="accordion-bf8771bc-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Certificates and tests')">
+ <span class="title">Certificates and tests<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-bf8771bc-content" aria-labelledby="accordion-bf8771bc-trigger" aria-hidden="true">
+ <div class="rich-text">
+ <p>
+ <strong>Product declaration:</strong><br>
+ <a href="https://download.muuto.com/digitalshowroom/#/product/406291477552974?tag=160002014319954" target="_blank" onclick="window.PushEvent('trackPDP','Product detail page','Accordion download','Certificates and tests - Product declaration')">
+ <em>-</em>
+ Product declaration
+ </a>
+ </p>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-b3ca4b35-trigger" aria-controls="accordion-b3ca4b35-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Instructions')">
+ <span class="title">Instructions<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-b3ca4b35-content" aria-labelledby="accordion-b3ca4b35-trigger" aria-hidden="true">
+ <div class="rich-text">
+ <p>
+ <strong>Download Instructions:</strong><br>
+ <a href="https://download.muuto.com/digitalshowroom/#/product/406291477552974?tag=607673727911783" target="_blank" onclick="window.PushEvent('trackPDP','Product detail page','Accordion download','Instructions - Instructions')">
+ <em>-</em>
+ Instructions
+ </a>
+ </p>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-e9d63a0f-trigger" aria-controls="accordion-e9d63a0f-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','Packshots and lifestyle images')">
+ <span class="title">Packshots and lifestyle images<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-e9d63a0f-content" aria-labelledby="accordion-e9d63a0f-trigger" aria-hidden="true">
+ <div class="rich-text">
+ <p>
+ <strong>Download packshot & lifestyle images:</strong><br>
+ <a href="https://download.muuto.com/digitalshowroom/#/product/406291477552974" target="_blank" onclick="window.PushEvent('trackPDP','Product detail page','Accordion download','Packshots and lifestyle images - Packshot & lifestyle images')">
+ <em>-</em>
+ Packshot & lifestyle images
+ </a>
+ </p>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ <accordion-item data-align-to-self>
+ <dl aria-label="Accordion Control Group" class="accordion">
+ <dt class="accordion__title">
+ <button class="accordion__trigger" type="button" id="accordion-634eac55-trigger" aria-controls="accordion-634eac55-content" aria-expanded="false" onclick="window.PushEvent('trackPDP','Product detail page','Accordion menu','2D, 3D &amp; Revit files')">
+ <span class="title">2D, 3D & Revit files<span aria-hidden="true" class="icon toggle-icon">&nbsp;</span></span>
+ </button>
+ </dt>
+ <dd class="accordion__content" id="accordion-634eac55-content" aria-labelledby="accordion-634eac55-trigger" aria-hidden="true">
+ <div class="rich-text">
+ <p>
+ <strong>Download Architect Files here:</strong><br>
+ <a href="https://download.muuto.com/digitalshowroom/#/product/406291477552974?tag=573684022989939" target="_blank" onclick="window.PushEvent('trackPDP','Product detail page','Accordion download','2D, 3D & Revit files - 2D, 3D & Revit files')">
+ <em>-</em>
+ 2D, 3D & Revit files
+ </a>
+ </p>
+ </div>
+ </dd>
+ </dl>
+ </accordion-item>
+ </accordion-group>
+</section>
+ <div class="pdp-additional-content">
+<div><div class="block-wrapper ">
+<section class="section " >
+ <family-slider class="family-slider">
+ <div class="family-slider__header o-grid">
+ <h2 class="family-slider__title typography-headline2 col-start-1 col-end-7">
+ The Beam Family
+ </h2>
+ <div class="family-slider__controls col-start-7 col-end-13">
+<div class="swiper-arrows">
+ <button class="swiper-button-prev" aria-label="Previous slide">
+ </button>
+ <button class="swiper-button-next" aria-label="Next slide">
+ </button>
+</div>
+ <button
+ js-hook-media-toggle
+ aria-label="Pause"
+ class="toggle-play-button family-slider__toggle-play"
+ >
+ <span class="icon" aria-hidden="true"></span>
+ </button> 
+ </div> 
+ </div>
+ <div class="family-slider__products">
+ <div class="swiper family-slider__container">
+ <div class="swiper-wrapper family-slider__list">
+ <div class="swiper-slide family-slider__item">
+<article class="product-tile">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Tom Chung
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Beam Portable Lamp
+ <span>Portable Lamp</span>
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/6fa3ef69-aecc-5240-969c-d0d1cf77b665/Beam-portable-lamp-polished-aluminum-angle-muuto-5000x5000.webp?format=medium" alt="Beam Portable Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Beam Portable Lamp"
+ href="/product/Beam-Portable-Lamp--BEAPOR26/BEAPOR2602/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ <div class="swiper-slide family-slider__item">
+<article class="product-tile">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Tom Chung
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Beam Table Lamp
+ <span>Table Lamp</span>
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/a3648625-60c0-5b5a-b3ad-222e6ad2971a/Beam-lamp-black-Muuto-5000x5000-hi-res.webp?format=medium" alt="Beam Table Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Beam Table Lamp"
+ href="/product/Beam-Table-Lamp--BEATBL26/BEATBL2601/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ <div class="swiper-slide family-slider__item">
+<article class="product-tile">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Tom Chung
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Beam Wall Lamp
+ <span>Wall Lamp</span>
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/aca5b8db-11d9-5700-8a60-d297d35b46a3/Beam-wall-lamp-polished-aluminum-muuto-5000x5000.webp?format=medium" alt="Beam Wall Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Beam Wall Lamp"
+ href="/product/Beam-Wall-Lamp--BEAWAL/BEAWAL02/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ </div>
+ </div>
+ </div>
+ <div class="family-slider__cta o-grid">
+ <a class="col-full cta-button cta-button--primary" href="/products/lighting/"
+ onclick="window.PushEvent('trackHomepage','Homepage','CTA click','Go to the Beam Family Page')">Go to the Beam Family Page</a>
+ </div>
+ </family-slider>
+</section>
+</div><div class="block-wrapper ">
+<section class="section ">
+ <story-slider-block class="story-slider-block" >
+ <div class="story-slider-block__slider-wrapper">
+ <div class="swiper">
+ <button class="swiper-button-prev">
+ </button>
+ <button class="swiper-button-next">
+ </button>
+ <div class="swiper-wrapper">
+<div class="swiper-slide story-slide story-slide--layout-1 section--colored muuto-theme muuto-theme--black-on-beige" >
+ <div class="story-slide__inner">
+ <div class="story-slide__header">
+ <h3 class="story-slide__headline" id="layout-1-headline"> 
+ <span>scaling light with</span>
+ <span>beam lamp</span>
+ </h3>
+ </div>
+ <div class="story-slide__media-primary">
+<media-element class="media-element ">
+ <div class="media-element__wrapper">
+ <img class=""
+ src="/cdn-cgi/image/width=1500,quality=85,format=auto/globalassets/content-media/images/pdp/beam/1x1-tom-chung-studio-visit-low-res-2.jpg"
+ title="1x1-tom-chung-studio-visit-low-res-2"
+ alt="1x1-tom-chung-studio-visit-low-res-2"
+ loading="lazy"
+ onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';"
+ />
+ </div>
+</media-element>
+ </div>
+ <div class="story-slide__description" >
+ <div class="rich-text">
+ <h4>Tom Chung's design practice blends simplicity, functionality, and context, creating adaptable objects that reflect how people engage with their surroundings.</h4>
+ </div>
+ <span role="group" class="story-slide__link" aria-labelledby="layout-1-headline">
+<div><div class="block-wrapper ">
+<a href="/stories/studio-visit/studio-visit-tom-chung/" target="_top" class="cta-button cta-button--secondary"
+ onclick="window.PushEvent('trackHomepage','Homepage','CTA click','Read the story')">
+ <span class="cta-button__icon">
+ </span>
+ <span class="cta-button__text">Read the story</span>
+</a>
+</div></div>
+ </span>
+ </div>
+ <div class="story-slide__media-secondary">
+ <media-element class="media-element">
+ <div class="media-element__wrapper">
+ <img class=""
+ src="/cdn-cgi/image/width=1500,quality=85,format=auto/globalassets/content-media/images/pdp/beam/tom-chung-studio-visit-hi-res-13.jpg"
+ alt="tom-chung-studio-visit-hi-res-13"
+ title="tom-chung-studio-visit-hi-res-13"
+ loading="lazy"
+ onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </media-element>
+ </div>
+ </div>
+</div>
+ </div>
+ </div>
+ </div>
+ </story-slider-block>
+</section>
+</div><div class="block-wrapper ">
+<section class="section ">
+<div class="section-header section-header--small">
+ <h2 class="section-header__headline typography-headline1">
+Do you need help? </h2>
+</div>
+ <accordion-group>
+<div class="faq-wrapper"><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-0de4b95c-trigger"
+ aria-controls="accordion-0de4b95c-content"
+ aria-expanded="false">
+ <span class="title">
+ Does my lamp come with a light source (bulb) included?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-0de4b95c-content" 
+ aria-labelledby="accordion-0de4b95c-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>For select lamps in our collection, a light source may either be included within the box or come as an integrated feature, specifically with LED lamps. Why are bulbs not included with every lamp in our collection? The inclusion of a light source is determined by its integral role in the lamp's design or when a standard E27/E14 bulb cannot be utilized. Factors such as market-specific requirements and individual preferences regarding light intensity and color temperature also influence this decision. For specific information regarding the inclusion of a light source with your favorite lamp design, please refer to our Product Fact Sheets available&nbsp;<a title="PFS" href="https://download.muuto.com/MediaLibrary/eu-product-fact-sheets">HERE</a> or reach out to one of our retail partners.</p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-427560c5-trigger"
+ aria-controls="accordion-427560c5-content"
+ aria-expanded="false">
+ <span class="title">
+ What type of light source (bulb) should I use for my lamp?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-427560c5-content" 
+ aria-labelledby="accordion-427560c5-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>For our lamps that do not include a light source, we provide recommended bulb types in our Product Fact Sheets available HERE. Before purchasing a bulb, ensure you check its specifications, such as whether it is dimmable, to match your lamp's capabilities. Using the wrong type of bulb with a dimmable lamp can cause flickering or damage to both the bulb and the lamp's dimmer. For detailed recommendations on the appropriate bulb for your chosen lamp design, please see our Product Fact Sheets&nbsp;<a title="PFS" href="https://download.muuto.com/MediaLibrary/eu-product-fact-sheets">HERE</a> or contact our retail partners.</p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-cf39b861-trigger"
+ aria-controls="accordion-cf39b861-content"
+ aria-expanded="false">
+ <span class="title">
+ Can the lamp be dimmed?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-cf39b861-content" 
+ aria-labelledby="accordion-cf39b861-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>Many lamp designs are dimmable. All lamps with an integrated LED source feature some form of dimming, including stepless, dim-to-warm, or 3-step options. For lamps with retrofitted light sources (bulb), dimming is possible with the right dimmable bulb. It's important to choose the correct bulb to avoid damaging the lamp or experiencing flickering. Our Muuto inline dimmer, designed to complement our lamps aesthetically, includes a memory function that retains your last dimming setting for the next use. The Post Series features stepless dimming without Dim to Warm. To discover if your favorite lamp design supports dimming, please refer to our Product Fact Sheets available&nbsp;<a title="PFS" href="https://download.muuto.com/MediaLibrary/eu-product-fact-sheets">HERE</a> or contact our retail partners.</p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-a22dd694-trigger"
+ aria-controls="accordion-a22dd694-content"
+ aria-expanded="false">
+ <span class="title">
+ Can the light source in the lamp be replaced?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-a22dd694-content" 
+ aria-labelledby="accordion-a22dd694-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>Many of our lamps come with built-in LED light sources designed to last a long time, eliminating the need for frequent replacements. For example, a lamp with an LM80 rating maintains 80% of its original brightness even after 30,000 hours of use, ensuring longevity despite the light source being non-replaceable. However, we also offer lamps with replaceable light sources for added convenience. The Fine Suspension Lamp is one such design, crafted with the Right to Repair in mind, only allowing an electrician to replace the light source when needed. Additionally, our lamps with standard fittings like E27, E14, G9, or GX53 are compatible with light sources that you can easily replace yourself.</p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-cb9b980f-trigger"
+ aria-controls="accordion-cb9b980f-content"
+ aria-expanded="false">
+ <span class="title">
+ What is the length of the pendant lamp&#x27;s cable, and is it possible to extend it?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-cb9b980f-content" 
+ aria-labelledby="accordion-cb9b980f-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>The cables for our pendant lamps are generally available in lengths of 4 or 5 meters. For certain lamp models, it is also possible to purchase an additional cord of the desired length. Please note that this option is&nbsp;<strong>not available for all pendant lamps</strong>. When replacing a cable, it is important to replace the entire cord rather than adding to the existing one, which requires the expertise of an electrician. For more details on the cable lengths available for each pendant lamp, please consult Product Fact Sheets available&nbsp;<a title="pfs" href="https://download.muuto.com/MediaLibrary/eu-product-fact-sheets">HERE</a>&nbsp;or reach out to our retail partners.</p>
+<p><em>Disclaimer: Additional cords are not available for all pendant lamps. For details on specific models, please consult our Product Fact Sheets or contact our retail partners.</em></p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div><div class="block-wrapper "><accordion-item>
+ <dl class="accordion" >
+ <dt class="accordion__title">
+ <button class="accordion__trigger" 
+ type="button" 
+ id="accordion-8f34d5dd-trigger"
+ aria-controls="accordion-8f34d5dd-content"
+ aria-expanded="false">
+ <span class="title">
+ Does the pendant lamp come with a ceiling cap, and will it match the lamp&#x27;s color?
+ <span aria-hidden="true" class="icon toggle-icon">&nbsp;</span>
+ </span>
+ </button>
+ </dt>
+ <dd class="accordion__content" 
+ id="accordion-8f34d5dd-content" 
+ aria-labelledby="accordion-8f34d5dd-trigger" 
+ aria-hidden="true">
+ <div class="rich-text">
+ <p>Each of our pendant lamp designs includes a ceiling cap, which is always white, regardless of the lamp's color. Currently, we do not offer the ceiling cap in any color other than white.</p>
+ </div>
+ </dd>
+ </dl>
+</accordion-item></div></div>
+ </accordion-group>
+</section>
+</div><div class="block-wrapper ">
+<section class="section ">
+ <related-products class="related-products">
+ <div class="related-products__header o-grid">
+ <h2 class="related-products__headline typography-headline2">Related Products</h2>
+<div class="swiper-arrows related-products__arrows">
+ <button class="swiper-button-prev" aria-label="Previous slide">
+ </button>
+ <button class="swiper-button-next" aria-label="Next slide">
+ </button>
+</div>
+ </div>
+ <div class="swiper related-products__container">
+ <div class="swiper-wrapper related-products__list">
+ <div class="swiper-slide related-products__item">
+<article class="product-tile product-tile--master-product">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Jamie Wolfond
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Set Table Lamp
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/172c7eba-2928-5c26-acd7-9d6e82696542/Set-lamp-v-2-muuto-5000x5000-hi-res.webp?format=medium" alt="Set Table Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <span class="product-tile__master-hoverimage">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/0076fbbd-5ac0-52fd-a77b-3dd772ae383f/Concept-Set-Table-Lamp_3727x5000-muuto.webp?format=medium" alt="Set Table Lamp" loading="lazy" fetchpriority="low" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Set Table Lamp"
+ href="/product/Set-Table-Lamp--SETTBL/SETTBL01/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ <div class="swiper-slide related-products__item">
+<article class="product-tile product-tile--master-product">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Earnest Studio
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Post Table Lamp
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/2db5dd27-afe0-50e6-a980-5c8454929de8/Post-table-lamp-brown-green-muuto-5000x5000-hi-res.webp?format=medium" alt="Post Table Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <span class="product-tile__master-hoverimage">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/3329b01a-262e-5ed2-b6d1-9e9aeac56a02/Concept-Post-Table-Lamp_3754x5000-muuto.webp?format=medium" alt="Post Table Lamp" loading="lazy" fetchpriority="low" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Post Table Lamp"
+ href="/product/Post-Table-Lamp--POSTBL/POSTBL01/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ <div class="swiper-slide related-products__item">
+<article class="product-tile product-tile--master-product">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span class="product-tile__master-label product-tile__master-label--significant">
+ Jens Fager
+ </span>
+ <span class="product-tile__bottom">
+ <div class="product-tile__name">
+ Tip Table Lamp
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/978d11ec-cbe0-56ae-ab7c-b3eaeeffcf2e/Tip-table-lamp-light-green-muuto-5000x5000-hi-res.webp?format=medium" alt="Tip Table Lamp" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <span class="product-tile__master-hoverimage">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/55fe5f57-023e-5985-a979-ea9e683018bb/Concept-Tip-Table-Lamp_3727x5000-muuto.webp?format=medium" alt="Tip Table Lamp" loading="lazy" fetchpriority="low" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </span>
+ <a
+ aria-label="Tip Table Lamp"
+ href="/product/Tip-Table-Lamp--TIPTBL/TIPTBL01/"
+ class="product-tile__link"
+ ></a>
+ </div>
+ </div>
+</article>
+ </div>
+ </div>
+ </div>
+ </related-products>
+</section>
+</div></div>
+ </div>
+<mosaic-slider-overlay class="mosaic-slider-overlay" inline-template>
+ <section :class="{ 'is-active': isActive}" v-on:keydown.esc="close()" tabindex="0">
+ <div class="mosaic-slider-overlay__inner">
+ <button aria-label="Close" class="mosaic-slider-overlay__close" v-on:click="close()">
+ </button>
+ <mosaic-slider inline-template ref='mosaic-slider' :slider-options='{"loop":true,"preventInteractionOnTransition":true}' slide-count='8' :has-zoom='true'>
+ <div class="mosaic-slider {{ modifier_class }}" :class="hasZoom ? 'mosaic-slider--has-zoom' : ''">
+ <button aria-label="Close" class="mosaic-slider__close" v-on:click="closeMosaicSliderOverlay">
+ </button>
+ <div class="mosaic-slider__inner">
+ <div class="mosaic-slider__thumbs">
+ <ul class="mosaic-slider__thumbs-inner">
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 0 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(0)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/56f085c5-6a83-514f-a68f-5dc3f04d4064/Beam-portable-lamp-black-angle-muuto-5000x5000.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 1 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(1)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/2ac2ac74-e009-5d44-b2e2-0d99dde76fba/beam-portable-lamp-polished-aluminum-re-norm-table-130-light-blue-org.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 2 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(2)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/96a6ecac-d9ff-5a99-a65f-886fa5734a86/beam-portable-polished-alu-ridge-planter-taupe-org.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 3 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(3)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/44376a2f-7146-5427-8dff-d8625bc9523d/assemble-coffee-table-55-55-teak-beam-portable-lamp-polished-aluminum-ORG.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 4 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(4)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/4c84f63b-bc68-5499-884b-1504cd4ce769/assemble-coffee-table-135-beam-portable-ridge-vase-light-blue-settle-3-seater-lounge-chair-ribbed-weave-5-taupe-ORG.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 5 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(5)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/e1de17b0-5224-5694-8da3-5877c5b7462a/beam-portable-lamp-polished-aluminum-assemble-coffee-table-135-teak-ORG.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 6 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(6)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/8b269eba-001b-5f76-8b96-dfa9b8f431ca/settle-3-seater-lounge-chair-ribbed-weave-5-taupe-assemble-coffee-table-135-beam-portable-ridge-glass-light-blue-ORG.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ <li class="mosaic-slider__thumb" :class="{ 'is-active': activeIndex === 7 }">
+ <button class="mosaic-slider__thumb-image" v-on:click="thumbClick(7)">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/64465d4f-97e2-5d97-a6f8-100e8e005beb/settle-3-seater-lounge-chair-ribbed-weave-5-taupe-assemble-coffee-table-135-beam-portable-ridge-vase-light-blue-glass-ORG.webp?format=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </button>
+ </li>
+ </ul>
+ </div>
+ <ul class="mosaic-slider__captions" ref="captions">
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ <li class="mosaic-slider__caption">
+ </li>
+ </ul>
+ <div class="mosaic-slider__container-shell">
+ <div class="mosaic-slider__container swiper-container" ref="slider">
+ <ul class="mosaic-slider__wrapper swiper-wrapper">
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/56f085c5-6a83-514f-a68f-5dc3f04d4064/Beam-portable-lamp-black-angle-muuto-5000x5000.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/2ac2ac74-e009-5d44-b2e2-0d99dde76fba/beam-portable-lamp-polished-aluminum-re-norm-table-130-light-blue-org.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/96a6ecac-d9ff-5a99-a65f-886fa5734a86/beam-portable-polished-alu-ridge-planter-taupe-org.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/44376a2f-7146-5427-8dff-d8625bc9523d/assemble-coffee-table-55-55-teak-beam-portable-lamp-polished-aluminum-ORG.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/4c84f63b-bc68-5499-884b-1504cd4ce769/assemble-coffee-table-135-beam-portable-ridge-vase-light-blue-settle-3-seater-lounge-chair-ribbed-weave-5-taupe-ORG.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/e1de17b0-5224-5694-8da3-5877c5b7462a/beam-portable-lamp-polished-aluminum-assemble-coffee-table-135-teak-ORG.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/8b269eba-001b-5f76-8b96-dfa9b8f431ca/settle-3-seater-lounge-chair-ribbed-weave-5-taupe-assemble-coffee-table-135-beam-portable-ridge-glass-light-blue-ORG.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ <li class="swiper-slide swiper-slide-landscape">
+ <div class="mosaic-slider__image">
+ <img src="https://cdn.occtoo-media.com/4d81f22f-2795-41f2-b8bf-15e9abf03890/64465d4f-97e2-5d97-a6f8-100e8e005beb/settle-3-seater-lounge-chair-ribbed-weave-5-taupe-assemble-coffee-table-135-beam-portable-ridge-vase-light-blue-glass-ORG.webp?format=xl" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/assets/images/product/no-image-1200x1200px.png';" />
+ </div>
+ </li>
+ </ul>
+ <div v-if="showPagination" class="swiper-pagination" ref="slider-pagination"></div>
+ <button aria-label="Previous image" class="swiper-button-prev" ref="prevButton" :class="{'is-active': navButtonsVisible}">
+ </button>
+ <button aria-label="Next image" class="swiper-button-next" ref="nextButton" :class="{'is-active': navButtonsVisible}">
+ </button>
+ </div>
+ </div>
+ </div>
+ <mosaic-slider-zoom v-if="hasZoom && zoomSrc" :zoom-src="zoomSrc" v-on:close="zoomCloseHandler">
+ </mosaic-slider-zoom>
+ </div>
+ </mosaic-slider>
+ </mosaic-slider-overlay>
+ </main>
+ <footer class="main-footer">
+ <div class="main-footer__inner">
+ <nav class="main-footer__nav">
+ <div class="main-footer__group">
+ <div class="main-footer__group-inner">
+ <h2>Products</h2>
+ <ul>
+ <li>
+ <a id="" class="" title="seating" href="/products/seating/">seating</a>
+ </li>
+ <li>
+ <a id="" class="" title="sofas" href="/products/sofas/">sofas</a>
+ </li>
+ <li>
+ <a id="" class="" title="tables" href="/products/tables/">tables</a>
+ </li>
+ <li>
+ <a id="" class="" title="shelving & storage" href="/products/storage/">shelving & storage</a>
+ </li>
+ <li>
+ <a id="" class="" title="lighting" href="/products/lighting/">lighting</a>
+ </li>
+ <li>
+ <a id="" class="" title="accessories" href="/products/accessories/">accessories</a>
+ </li>
+ <li>
+ <a id="" class="" title="outdoor" href="/products/outdoor/">outdoor</a>
+ </li>
+ </ul>
+ </div>
+ <div class="main-footer__group-inner">
+ <h2>Information</h2>
+ <ul>
+ <li>
+ <a id="" class="" title="press & download site" href="https://download.muuto.com/digitalshowroom/#/gallery">press & download site</a>
+ </li>
+ <li>
+ <a id="" class="" title="about us" href="/content/about/our-story-a-space-that-just-feels-right/">about us</a>
+ </li>
+ <li>
+ <a id="" class="" title="neuroaesthetics" href="/neuroaesthetics/">neuroaesthetics</a>
+ </li>
+ <li>
+ <a id="" class="" title="sustainability" href="/our-sustainable-perspectives/">sustainability</a>
+ </li>
+ <li>
+ <a id="" class="" title="sofa experience" href="/sofa-experience/">sofa experience</a>
+ </li>
+ <li>
+ <a id="" class="" title="catalogs & brochures" href="/catalogs--brochures-new/">catalogs & brochures</a>
+ </li>
+ <li>
+ <a id="" class="" title="materials & care" href="/content/about/materials-and-care/">materials & care</a>
+ </li>
+ <li>
+ <a id="" class="" title="FAQ" href="/content/faq3/">FAQ</a>
+ </li>
+ <li>
+ <a id="" class="" title="career" href="/content/about/career-at-muuto/">career</a>
+ </li>
+ <li>
+ <a id="" class="" title="lighting experience" href="/lighting-guide/">lighting experience</a>
+ </li>
+ </ul>
+ </div>
+ <div class="main-footer__group-inner">
+ <h2>Find us</h2>
+ <ul>
+ <li>
+ <a id="" class="" title="muuto stores" href="/content/about/flagship-stores/muuto-stores/">muuto stores</a>
+ </li>
+ <li>
+ <a id="" class="" title="showrooms" href="/content/about/showrooms/showrooms/">showrooms</a>
+ </li>
+ <li>
+ <a id="" class="" title="online stores" href="/store-locator/online-store-locator/">online stores</a>
+ </li>
+ <li>
+ <a id="" class="" title="store locator" href="/store-locator/">store locator</a>
+ </li>
+ <li>
+ <a id="" class="" title="contact" href="/content/contact2/">contact</a>
+ </li>
+ </ul>
+ </div>
+ </div>
+ </nav>
+ <nav class="main-footer__nav main-footer__nav--social-nav">
+ <div class="main-footer__group">
+ <h2>Join us here</h2>
+ <ul>
+ <li>
+ <a id="" class="" title="instagram" href="https://www.instagram.com/muutodesign/"><em>&nearr;</em> <span>instagram</span></a>
+ </li>
+ <li>
+ <a id="" class="" title="facebook" href="https://www.facebook.com/Muuto/"><em>&nearr;</em> <span>facebook</span></a>
+ </li>
+ <li>
+ <a id="" class="" title="linkedIn" href="https://www.linkedin.com/company/muuto/"><em>&nearr;</em> <span>linkedIn</span></a>
+ </li>
+ <li>
+ <a id="" class="" title="pinterest" href="https://pinterest.com/muuto/"><em>&nearr;</em> <span>pinterest</span></a>
+ </li>
+ <li>
+ <a id="" class="" title="newsletter sign-up" href="/newsletter-signup-page/"><em>&nearr;</em> <span>newsletter sign-up</span></a>
+ </li>
+ </ul>
+ </div>
+ </nav>
+ <p class="main-footer__copyright">Copyright &#xAE; 2025 MUUTO</p>
+ </div>
+ <div class="main-footer__inner" id="news-letter-main">
+ <div class="main-footer__signup">
+ <div class="main-footer__group">
+ <news-letter inline-template
+ triggers='[
+ {
+ "campaignName": "Newsletter sign-up",
+ "triggerId": "ff147d5e-0616-4623-853e-b8b8fb3a2e42"
+ }
+]'
+ :use-sleeknote-footer-signup="false"
+ footer-signup-url="/api/newsletter/footer-signup"
+ thank-you-page-url="/newsletter-thank-you/"
+ labels-prop='{
+ "title": "newsletter",
+ "email": "E-mail",
+ "actionLabel": "sign up"
+ }'
+ >
+ <div v-show="showForm">
+ <h3>${ labels.title }</h3>
+ <div class="form__field form__field--text form__field--text-button ">
+ <div class="form__col">
+ <input class="form__item" v-model="email" type="text" v-bind:placeholder="labels.email" v-on:keydown.enter="handleSubmit">
+ </div>
+ <div class="form__col form__col--action">
+ <button class="cta-button cta-button--primary" v-on:click="handleSubmit">${ labels.actionLabel }</button>
+ </div>
+ </div>
+ <p v-if="submitFailed">Newsletter signup failed. Please try again.</p>
+ </div>
+ </news-letter>
+ </div>
+ </div>
+ </div>
+ <div class="main-footer__inner">
+ <nav class="main-footer__service-nav">
+ <div class="main-footer__group">
+ <ul>
+ <li>
+ <a id="" class="" title="Cookie notice" href="/content/cookie-notice/">Cookie notice</a>
+ </li>
+ <li>
+ <a id="" class="" title="Privacy notice" href="https://www.millerknoll.com/legal/privacy/privacy-notice">Privacy notice</a>
+ </li>
+ <li>
+ <a id="" class="" title="DVFA smiley-report" href="https://www.findsmiley.dk/795749">DVFA smiley-report</a>
+ </li>
+ <li>
+ <a id="" class="" title="Accessibility" href="https://www.millerknoll.com/legal/accessibility-statement">Accessibility</a>
+ </li>
+ <li><a href="javascript: javascript: OneTrust.ToggleInfoDisplay()">Cookie settings</a></li>
+ <li class="align-end">
+ <button type="button" v-on:click="$store.dispatch('openCountrySelector')">
+ European countries
+ </button>
+ </li>
+ </ul>
+ </div>
+ </nav>
+ </div>
+ <div class="main-footer__search">
+ <button class="footer-search" v-on:click="openMainSearch(); $window.PushEvent('trackHeaderFooter', 'Footer menu', 'Link click', 'search');">Search</button>
+ </div> 
+ </footer>
+ <overlay-backdrop inline-template>
+ <transition name="backdrop-fade" :duration="{ enter: 3000, leave: 500 }">
+ <div class="overlay-backdrop" v-if="isActive" :class="{ 'is-active': isActive, 'is-behind-header': behindHeader }" v-on:click="close()"></div>
+ </transition>
+</overlay-backdrop>
+<portal-target name="modals" :multiple="true">
+</portal-target>
+<country-selector inline-template >
+ <transition name="fade">
+ <div class="country-selector " :class="{ 'is-shown': isShown, 'is-animated': isAnimated }" :key="isShown">
+ <div class="country-selector__inner">
+ <button v-on:click="closeCountrySelector" class="country-selector__close">
+ </button>
+ <h6><span>select country</span></h6>
+ <h3>our guess is, you&#x27;re located in</h3>
+ <div class="country-selector__inner__dropdown">
+ <country-selector-input inline-template>
+ <div class="variation-dropdown variation-dropdown--country has-button">
+ <v-select
+ v-model="currentAssortmentGroup.id"
+ :options="initialCountryList"
+ label="name"
+ :reduce="group => group.id"
+ :searchable="false"
+ :clearable="false">
+ </v-select>
+ <button class="cta-button cta-button--primary" @click="acceptChosenItem" :disabled="assortmentGroupsLoading">
+ <span v-if="assortmentGroupsLoading" class="country-selector__spinner spinner"></span>
+ <span v-else>OK</span>
+ </button>
+ </div>
+ </country-selector-input>
+ </div>
+ </div>
+ </div>
+ </transition>
+</country-selector>
+<video-player-global inline-template v-cloak>
+ <div class="video-player video-player--global">
+ <div class="video-player__overlay" v-on:click="closeHandler"></div>
+ <div class="video-player__inner">
+ <transition name="fade">
+ <div v-if="showHTMLPlayer">
+ <video ref="player" :src="videoSrc" preload='auto' autoplay controls />
+ </div>
+ </transition>
+ </div>
+ </div>
+</video-player-global>
+ <image-products-overlay inline-template>
+ <div class="image-products__overlay" :class="{ 'is-active': overlayOpen }" v-on:keydown.esc="close()" :tabindex="overlayOpen ? 0 : -1" :inert="!overlayOpen">
+ <button class="image-products__overlay__close" v-on:click="close">
+ <span></span>
+ </button>
+ <div class="image-products__overlay__inner" v-if="contentData" :style="colorStyle">
+ <h4>${contentData.headline}</h4>
+ <p v-if="productsData && contentData">${contentData.items}</p>
+ <div class="image-products__overlay__grid" v-if="productsData">
+ <div class="image-products__overlay__grid__item" v-for="(item,index) in productsData" :key="'imgProd'+index">
+ <product-tile-prod inline-template :master-id="item.masterId" :sku="item.code" :data='item'>
+ <article class="product-tile" :class="tiletypeClass()">
+ <div class="product-tile__inner">
+ <div class="product-tile__content">
+ <span v-if="data.designer" class="product-tile__master-label product-tile__master-label--significant">
+ ${ data.designer }
+ </span>
+ <span v-if="data.isConfigurable" class="product-tile__master-label product-tile__master-label--right">
+ Configurable
+ </span>
+ <span class="product-tile__bottom">
+ <product-label v-if="data.productLabel" class="product-label product-label--in-card" :class="data.productLabel.cssThemeName ? `muuto-theme muuto-theme--${data.productLabel.cssThemeName}` : ''">${data.productLabel.text}</product-label>
+ <div class="product-tile__name">
+ ${ data.productPrimaryName }
+ <span>
+ </template>
+ </template>&nbsp;
+ </span>
+ </div>
+ <div v-if="false && data.type === 'variant' && data.formattedPrice" class="product-tile__price">
+ ${ data.formattedPrice }
+ </div>
+ </span>
+ <span class="product-tile__image">
+ <img
+ :src="$formatOcctooImage(data.imageUrl, 'medium') || '/static/assets/images/product/no-image-1200x1200px.png'"
+ :srcset="data.imageUrl ? `${$formatOcctooImage(data.imageUrl, 'medium')} 1x, ${$formatOcctooImage(data.imageUrl, 'large')} 2x` : null"
+ loading="lazy"
+ :alt="data.productPrimaryName"
+ v-on:error.once="$event.target.onerror=null; $event.target.src='/static/assets/images/product/no-image-1200x1200px.png'"
+ />
+ </span>
+ <span v-if="data.hoverImageUrl && useHoverImage()" class="product-tile__master-hoverimage">
+ <img
+ :src="$formatOcctooImage(data.hoverImageUrl, 'medium')"
+ :srcset="`${$formatOcctooImage(data.hoverImageUrl, 'medium')} 1x, ${$formatOcctooImage(data.hoverImageUrl, 'large')} 2x`"
+ :alt="data.productPrimaryName"
+ loading="lazy"
+ />
+ </span>
+ <a :aria-label="data.productPrimaryName" :href="data.url" class="product-tile__link" v-on:click="$window.PushEvent('trackPLP', 'Product listing page', 'Product click', data.productPrimaryName);">
+ </a>
+ </div>
+ <div v-if="false && data.type === 'variant'" class="product-tile__quickview">
+ <div class="product-tile__quickview__inner">
+ <buy-section inline-template class="buy-section buy-section--plp-context"
+ context="plp"
+ :unit-price="data.formattedPrice"
+ :sku="data.finishedGoodId"
+ :master-id="data.masterId"
+ :product-name="data.productPrimaryName"
+ :product-type-title="data.productTypeTitle"
+ cart-url="/api/carts/current/lineitems"
+ :dispatch-info="data.dispatchInfo"
+ :is-colli-restricted="data.isColliRestricted"
+ :colli="data.colli"
+ :minimum-order-quantity="data.minimumOrderQuantity"
+ >
+<div :class="{ 'is-loaded': isLoaded }">
+ <div class="buy-section__inner">
+ <div class="buy-section__price--ghost">
+ <span></span><span></span>
+ </div>
+ <div class="buy-section__price">
+ <span v-if="unitPrice">${ unitPrice }</span><span v-else>--</span>
+ </div>
+ <div class="buy-section__delivery-vat">
+ <div class="buy-section__delivery">
+ </div>
+ <div class="buy-section__vat">
+ <span v-if="sku">Recommended retail price incl. VAT</span>
+ <span v-if="!sku">Guiding Recommended Retail Price incl. VAT</span>
+ </div>
+ </div>
+ <div class="buy-section__quantity" v-if="sku && price">
+ <div class="buy-section__addtocart-wrapper">
+ </div>
+ </div>
+ </div>
+ <div class="buy-section__colli-desc" v-if="isColliRestricted">${colliDescription}</div>
+</div>
+ </buy-section>
+ </div>
+ </div>
+ </div>
+ </article>
+ </product-tile-prod>
+ </div>
+ </div>
+ </div>
+ </div>
+</image-products-overlay>
+ </div>
+<div style="display: none" id="isloggedin">False</div>
+ <div style="display: none"></div>
+</body>
+</html>

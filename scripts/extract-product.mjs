@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { extractProduct } from '../src/extract.mjs';
+import { fetchPage } from '../src/sources/browser.mjs';
 
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -38,15 +39,16 @@ let result;
 if (values.html) {
   result = extractProduct(await readFile(values.html, 'utf8'), url);
 } else {
-  const page = await get(url).catch((err) => ({ status: 0, body: '', error: err.message }));
-  if (page.status !== 200 || !page.body.trim()) {
-    result = { ok: false, url, reason: page.error ?? `HTTP ${page.status}${page.body.trim() ? '' : ', empty page'}` };
+  const page = await fetchPage(url, { log: (line) => console.error(line) });
+  if (!page.ok) {
+    result = { ok: false, url, via: page.via, reason: page.reason };
   } else {
-    result = extractProduct(page.body, page.url);
+    result = extractProduct(page.html, page.url);
     if (result.ok && result.price === null && !result.price_min) {
       const shopify = await shopifyJson(page.url);
-      if (shopify) result = extractProduct(page.body, page.url, { shopify });
+      if (shopify) result = extractProduct(page.html, page.url, { shopify });
     }
+    result.via = page.via;
   }
 }
 console.log(JSON.stringify(result, null, 2));

@@ -1,0 +1,98 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fetchPage } from '../src/sources/browser.mjs';
+
+// A browser navigating to a page sends `sec-fetch-mode: navigate`; Node's fetch does not.
+// The guarded routes use that to refuse programs the way some shops do.
+const PRODUCT = '<title>Lamp</title><meta property="og:title" content="Lamp"><meta property="og:price:amount" content="40"><meta property="og:price:currency" content="EUR">';
+const CHECK = '<title>Are you not a robot?</title><p>check</p>';
+// The script stands in for a person passing the check after two seconds.
+const PASSABLE = `${CHECK}<script>setTimeout(() => { document.cookie = 'passed=1'; location.reload(); }, 2000)</script>`;
+
+let server;
+let base;
+const browser = { headless: true, channel: null, waitForPersonMs: 15000 };
+
+before(async () => {
+  server = createServer((req, res) => {
+    const isBrowser = req.headers['sec-fetch-mode'] === 'navigate';
+    const send = (status, body) => res.writeHead(status, { 'content-type': 'text/html' }).end(body);
+    if (req.url === '/open') return send(200, PRODUCT);
+    if (req.url === '/guarded') return isBrowser ? send(200, PRODUCT) : send(403, 'Forbidden');
+    if (req.url === '/empty') return isBrowser ? send(200, PRODUCT) : send(200, '');
+    if (req.url === '/check') return isBrowser && req.headers.cookie?.includes('passed=1') ? send(200, PRODUCT) : send(200, isBrowser ? PASSABLE : CHECK);
+    if (req.url === '/stuck') return send(200, CHECK);
+    if (req.url === '/challenge') return req.headers.cookie?.includes('passed=1') ? send(200, PRODUCT) : send(498, `<title>...</title>${PASSABLE.slice(CHECK.length)}`);
+    if (req.url === '/loop') return res.writeHead(302, { location: isBrowser ? '/open' : '/loop' }).end();
+    if (req.url === '/denied') return send(403, '<title>Access denied</title><p>Not available in your country</p>');
+    return send(404, 'missing');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser.profileDir = mkdtempSync(join(tmpdir(), 'wish-ops-profile-'));
+});
+
+after(() => server.close());
+
+test('open page comes from a plain request', async () => {
+  const page = await fetchPage(`${base}/open`, { browser });
+  assert.deepEqual([page.ok, page.via, page.status], [true, 'fetch', 200]);
+  assert.match(page.html, /og:price:amount/);
+});
+
+test('403 to a program opens the page in a browser', async () => {
+  const lines = [];
+  const page = await fetchPage(`${base}/guarded`, { browser, log: (l) => lines.push(l) });
+  assert.deepEqual([page.ok, page.via, page.status], [true, 'chromium', 200]);
+  assert.match(page.html, /og:price:amount/);
+  assert.match(lines[0], /HTTP 403, opening a browser window/);
+});
+
+test('empty answer opens the page in a browser', async () => {
+  const page = await fetchPage(`${base}/empty`, { browser });
+  assert.deepEqual([page.ok, page.via], [true, 'chromium']);
+});
+
+test('check page waits for the person and continues once passed', async () => {
+  const lines = [];
+  const page = await fetchPage(`${base}/check`, { browser, log: (l) => lines.push(l) });
+  assert.equal(page.ok, true, page.reason);
+  assert.match(page.html, /og:price:amount/);
+  assert.ok(lines.some((l) => /Solve it in the open browser window/.test(l)));
+});
+
+test('anti-bot status without a telling title gets the same wait', async () => {
+  const page = await fetchPage(`${base}/challenge`, { browser });
+  assert.equal(page.ok, true, page.reason);
+  assert.equal(page.status, 200);
+});
+
+test('redirect loop for a program opens the page in a browser', async () => {
+  const lines = [];
+  const page = await fetchPage(`${base}/loop`, { browser, log: (l) => lines.push(l) });
+  assert.equal(page.ok, true, page.reason);
+  assert.match(lines[0], /redirect count exceeded/);
+});
+
+test('check page that nobody passes ends with a reason', async () => {
+  const page = await fetchPage(`${base}/stuck`, { browser: { ...browser, waitForPersonMs: 1500 } });
+  assert.equal(page.ok, false);
+  assert.match(page.reason, /check page.*not passed in time/);
+});
+
+test('denied page is reported without waiting', async () => {
+  const started = Date.now();
+  const page = await fetchPage(`${base}/denied`, { browser });
+  assert.equal(page.ok, false);
+  assert.match(page.reason, /denied access/);
+  assert.ok(Date.now() - started < 10000);
+});
+
+test('missing page is not retried in a browser', async () => {
+  const page = await fetchPage(`${base}/nothing`, { browser });
+  assert.deepEqual([page.ok, page.via, page.reason], [false, 'fetch', 'HTTP 404']);
+});

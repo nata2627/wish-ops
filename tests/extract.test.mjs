@@ -119,3 +119,10 @@ test('CLI reads a saved page without going online', () => {
   assert.equal(blocked.status, 1);
   assert.equal(JSON.parse(blocked.stdout).ok, false);
 });
+
+test('a shop closed for the country is a denial, not a page', () => {
+  const html = '<title>Sanctions Policy - Our House Rules | Etsy</title><h1>Sanctions Policy</h1>';
+  const result = extractProduct(html, 'https://www.etsy.com/listing/1');
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /denied access/);
+});

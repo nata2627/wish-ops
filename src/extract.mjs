@@ -165,11 +165,14 @@ function fromOpenGraph(meta) {
   return { price: amount, currency: normalizeCurrency(meta['product:price:currency'] ?? meta['og:price:currency']) };
 }
 
-const BLOCK_TITLES = /not a robot|captcha|are you (a )?human|access denied|attention required|just a moment|verify you are|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
+// A check page can be passed by a person in the browser window; a denial cannot.
+const CHECK_TITLES = /not a robot|captcha|are you (a )?human|just a moment|verify you are|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
+const DENIED_TITLES = /access denied|attention required|forbidden|sanctions policy|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d/i;
 
 export function detectBlock(html) {
   const title = stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
-  if (BLOCK_TITLES.test(title)) return `the store showed a check page ("${title}")`;
+  if (CHECK_TITLES.test(title)) return { kind: 'check', reason: `the store showed a check page ("${title}")` };
+  if (DENIED_TITLES.test(title)) return { kind: 'denied', reason: `the store denied access ("${title}")` };
   return null;
 }
 
@@ -262,7 +265,7 @@ const today = () => {
 // html: the page as fetched; url: where it came from; shopify: parsed /products/<handle>.json, if any.
 export function extractProduct(html, url, { checkedAt = today(), shopify = null } = {}) {
   const block = detectBlock(html);
-  if (block) return { ok: false, url, reason: block };
+  if (block) return { ok: false, url, reason: block.reason };
 
   const base = { ok: true, url: cleanUrl(url) };
   if (/^https?:\/\/(www\.)?t\.me\//.test(url) || html.includes('tgme_widget_message_wrap')) {

@@ -1,0 +1,97 @@
+// Opens store pages. A plain request comes first; shops that refuse programs
+// (403, 429, empty page, check page) are opened in the installed Chrome, in a
+// visible window with its own profile. A captcha in that window is for the person
+// at the computer to solve: nothing here tries to solve or hide from it.
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { detectBlock } from '../extract.mjs';
+
+const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const RETRY_STATUSES = new Set([401, 403, 429, 498, 439]);
+
+export const PROFILE_DIR = process.env.WISH_OPS_PROFILE ?? join(homedir(), '.wish-ops', 'chrome-profile');
+
+async function plainFetch(url, timeoutMs) {
+  try {
+    const response = await fetch(url, {
+      headers: { 'user-agent': USER_AGENT, 'accept-language': 'en,ru;q=0.8', accept: 'text/html,application/xhtml+xml' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    return { status: response.status, html: await response.text(), url: response.url };
+  } catch (err) {
+    return { status: 0, html: '', url, error: err.cause?.code ?? err.cause?.message ?? err.message };
+  }
+}
+
+// A missing domain will not open in a browser either; a redirect loop or a reset connection may.
+const needsBrowser = (page) => RETRY_STATUSES.has(page.status)
+  || (page.status === 0 && page.error !== 'ENOTFOUND')
+  || (page.status === 200 && (!page.html.trim() || detectBlock(page.html)));
+
+async function launch({ profileDir, headless, channel }) {
+  const options = { headless, viewport: null, locale: 'en-US' };
+  if (channel) {
+    try {
+      return { context: await chromium.launchPersistentContext(profileDir, { ...options, channel }), via: channel };
+    } catch (err) {
+      // Chrome is not installed: Playwright's own Chromium is the fallback.
+      if (!/is not found|executable doesn't exist|distribution .* is not found/i.test(err.message)) throw err;
+    }
+  }
+  return { context: await chromium.launchPersistentContext(profileDir, options), via: 'chromium' };
+}
+
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, channel = 'chrome', onCheck = () => {} } = {}) {
+  const { context, via } = await launch({ profileDir, headless, channel });
+  try {
+    const page = context.pages()[0] ?? await context.newPage();
+    // A passed check reloads the page, so the status that counts is the last document's.
+    let status = 0;
+    page.on('response', (r) => {
+      if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status();
+    });
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+    await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
+    let html = await page.content();
+    let block = detectBlock(html);
+    // Anti-bot pages often have no telling title, only a 403 or 498 status and a script
+    // or a captcha that reloads the page once passed. Those get the same wait.
+    const waiting = () => block?.kind === 'check' || (RETRY_STATUSES.has(status) && block?.kind !== 'denied');
+    if (waiting()) {
+      onCheck(block?.reason ?? `the store answered HTTP ${status}, maybe with a check`);
+      const until = Date.now() + waitForPersonMs;
+      while (waiting() && Date.now() < until) {
+        await page.waitForTimeout(1000);
+        html = await page.content().catch(() => html);
+        block = detectBlock(html);
+      }
+      await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
+      html = await page.content();
+      block = detectBlock(html);
+    }
+    const result = { html, status, via, url: page.url() };
+    if (block) return { ok: false, ...result, reason: block.kind === 'check' ? `${block.reason}, not passed in time` : block.reason };
+    if (status >= 400) return { ok: false, ...result, reason: RETRY_STATUSES.has(status) ? `HTTP ${status}, the page did not open while waiting` : `HTTP ${status}` };
+    return { ok: true, ...result };
+  } finally {
+    await context.close();
+  }
+}
+
+export async function fetchPage(url, { timeoutMs = 20000, browser = {}, log = () => {} } = {}) {
+  const plain = await plainFetch(url, timeoutMs);
+  if (!needsBrowser(plain)) {
+    if (plain.status !== 200) return { ok: false, html: plain.html, status: plain.status, via: 'fetch', url: plain.url, reason: plain.error ?? `HTTP ${plain.status}` };
+    return { ok: true, html: plain.html, status: 200, via: 'fetch', url: plain.url };
+  }
+  const got = plain.status === 200 ? 'a check page' : plain.status ? `HTTP ${plain.status}` : plain.error;
+  log(`${url}: plain request got ${got}, opening a browser window`);
+  const waitForPersonMs = browser.waitForPersonMs ?? 180000;
+  return openInBrowser(url, {
+    timeoutMs: Math.max(timeoutMs, 30000),
+    onCheck: (reason) => log(`${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitForPersonMs / 1000)} seconds.`),
+    ...browser,
+    waitForPersonMs,
+  });
+}

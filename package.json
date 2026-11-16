@@ -18,7 +18,8 @@
     "browsers": "playwright install chromium",
     "snapshots": "node scripts/snapshots.mjs",
     "validator": "node scripts/build-validator.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "test:browsers": "node --test tests/web.test.mjs && WISH_OPS_BROWSER=firefox node --test tests/web.test.mjs && WISH_OPS_BROWSER=webkit node --test tests/web.test.mjs"
   },
   "dependencies": {
     "playwright": "1.65.1"

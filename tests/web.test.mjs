@@ -1,10 +1,15 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { startServer } from '../scripts/serve.mjs';
 
 const ru = JSON.parse(readFileSync(new URL('../web/i18n/ru.json', import.meta.url), 'utf8'));
+
+// The default run uses Chromium; `npm run test:browsers` repeats the file in Firefox and WebKit.
+const engine = { chromium, firefox, webkit }[process.env.WISH_OPS_BROWSER ?? 'chromium'];
+// Only Chromium lets a test grant clipboard access.
+const clipboard = engine === chromium;
 
 let server;
 let browser;
@@ -13,7 +18,7 @@ let base;
 before(async () => {
   server = await startServer({ port: 0 });
   base = `http://127.0.0.1:${server.address().port}/web/`;
-  browser = await chromium.launch();
+  browser = await engine.launch();
 });
 
 after(async () => {
@@ -23,7 +28,7 @@ after(async () => {
 
 async function open({ locale = 'en-US', viewport, url = base } = {}) {
   const context = await browser.newContext({ locale, viewport });
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin });
+  if (clipboard) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(base).origin });
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (err) => problems.push(err.message));
@@ -201,7 +206,7 @@ test('a friend link opens the same poster without touching the friend draft', as
     await author.page.click('#share');
     await author.page.waitForSelector('#share-box:not([hidden])');
     link = await author.page.inputValue('#share-url');
-    assert.equal(await author.page.evaluate(() => navigator.clipboard.readText()), link);
+    if (clipboard) assert.equal(await author.page.evaluate(() => navigator.clipboard.readText()), link);
     assert.match(await author.page.textContent('#share-status'), new RegExp(`${link.length} characters`));
   } finally {
     await author.close();

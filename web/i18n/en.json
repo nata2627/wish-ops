@@ -4,5 +4,19 @@
     "foot_prices": "prices as of {dates}",
     "price_from": "from {price}",
     "no_image": "no photo"
+  },
+  "ui": {
+    "lead": "Paste the wishlist JSON from the chat and get a poster to print or send.",
+    "input_label": "Wishlist JSON",
+    "placeholder": "{ \"version\": 1, \"title\": \"Wishlist\", ... }",
+    "example": "Load example",
+    "clear": "Clear",
+    "print": "Print or save as PDF",
+    "print_hint": "In the print dialog pick \"Save as PDF\". The page size is set by the poster.",
+    "empty": "The poster appears here once the JSON is pasted.",
+    "errors_title": "The JSON needs a fix. You can paste these lines back into the chat:",
+    "items": "Items: {count}",
+    "theme_missing": "theme \"{theme}\" is not available on this page",
+    "load_failed": "could not load {file}"
   }
 }

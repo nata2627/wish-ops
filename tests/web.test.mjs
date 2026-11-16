@@ -1,0 +1,192 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { startServer } from '../scripts/serve.mjs';
+
+const ru = JSON.parse(readFileSync(new URL('../web/i18n/ru.json', import.meta.url), 'utf8'));
+
+let server;
+let browser;
+let base;
+
+before(async () => {
+  server = await startServer({ port: 0 });
+  base = `http://127.0.0.1:${server.address().port}/web/`;
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function open({ locale = 'en-US', viewport } = {}) {
+  const context = await browser.newContext({ locale, viewport });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(base);
+  await page.waitForSelector('body[data-ready="true"]');
+  return { page, problems, close: () => context.close() };
+}
+
+const poster = (page) => page.frameLocator('#poster');
+
+async function paste(page, text) {
+  await page.fill('#json', text);
+  // Rendering is debounced after input.
+  await page.waitForTimeout(400);
+}
+
+const wishlist = (extra = {}) => JSON.stringify({
+  version: 1,
+  title: 'Birthday',
+  locale: 'en',
+  items: [{ id: 'mug', name: 'Mug', price: 12, currency: 'EUR', checked_at: '2026-11-15' }],
+  ...extra,
+});
+
+test('the example renders 5 pieces with images and enables print', async () => {
+  const { page, problems, close } = await open();
+  try {
+    await page.click('#example');
+    await poster(page).locator('.piece').first().waitFor();
+    assert.equal(await poster(page).locator('.piece').count(), 5);
+    const loaded = await poster(page).locator('.frame img').evaluateAll((imgs) => imgs.filter((img) => img.complete && img.naturalWidth > 0).length);
+    assert.equal(loaded, 5);
+    assert.equal(await page.textContent('#count'), 'Items: 5');
+    assert.equal(await page.isEnabled('#print'), true);
+    assert.equal(await page.isVisible('#errors'), false);
+    assert.ok(await page.evaluate(() => document.querySelector('#poster').offsetHeight > 600));
+    assert.deepEqual(problems, []);
+  } finally {
+    await close();
+  }
+});
+
+test('broken JSON shows the line and column instead of a blank screen', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, '{\n  "title": "x",\n}');
+    assert.equal(await page.isVisible('#errors'), true);
+    assert.match(await page.textContent('#errors li'), /not valid JSON at line 3, column 1/);
+    assert.equal(await page.isVisible('#poster'), false);
+  } finally {
+    await close();
+  }
+});
+
+test('schema errors name the field', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, JSON.stringify({ version: 1, title: 'x', locale: 'en', items: [{ id: 'a', name: 'A', price: 5 }] }));
+    assert.match(await page.textContent('#errors li'), /items\[0\]: missing field "checked_at"/);
+  } finally {
+    await close();
+  }
+});
+
+test('a fix after an error replaces the error with the poster', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, '{');
+    assert.equal(await page.isVisible('#errors'), true);
+    assert.equal(await page.isEnabled('#print'), false);
+    await paste(page, wishlist());
+    assert.equal(await page.isVisible('#errors'), false);
+    assert.equal(await poster(page).locator('.piece').count(), 1);
+  } finally {
+    await close();
+  }
+});
+
+test('markup in the JSON stays text and never runs', async () => {
+  const { page, close } = await open();
+  try {
+    await page.evaluate(() => { window.pwned = false; });
+    await paste(page, wishlist({ title: '<script>parent.pwned = true</script><img src=x onerror="parent.pwned = true">' }));
+    await poster(page).locator('.piece').first().waitFor();
+    assert.equal(await poster(page).locator('script').count(), 0);
+    assert.equal(await poster(page).locator('h1 img').count(), 0);
+    assert.match(await poster(page).locator('h1').textContent(), /<script>/);
+    assert.equal(await page.evaluate(() => window.pwned), false);
+  } finally {
+    await close();
+  }
+});
+
+test('the interface switches between English and Russian', async () => {
+  const { page, close } = await open({ locale: 'ru-RU' });
+  try {
+    assert.equal(await page.textContent('#example'), ru.ui.example);
+    assert.equal(await page.getAttribute('html', 'lang'), 'ru');
+    await page.click('[data-lang="en"]');
+    assert.equal(await page.textContent('#example'), 'Load example');
+    await page.reload();
+    await page.waitForSelector('body[data-ready="true"]');
+    assert.equal(await page.textContent('#example'), 'Load example');
+  } finally {
+    await close();
+  }
+});
+
+test('poster strings follow the wishlist locale, not the interface', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, wishlist({ locale: 'ru' }));
+    assert.match(await poster(page).locator('.foot').textContent(), new RegExp(ru.poster.foot));
+  } finally {
+    await close();
+  }
+});
+
+test('an unknown theme is reported', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, wishlist({ theme: 'no-such-theme' }));
+    assert.match(await page.textContent('#errors li'), /theme "no-such-theme" is not available/);
+  } finally {
+    await close();
+  }
+});
+
+test('print opens the dialog of the poster frame', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, wishlist());
+    await page.evaluate(() => {
+      const win = document.querySelector('#poster').contentWindow;
+      win.print = () => { window.printed = true; };
+    });
+    await page.click('#print');
+    assert.equal(await page.evaluate(() => window.printed), true);
+  } finally {
+    await close();
+  }
+});
+
+test('the draft survives a reload', async () => {
+  const { page, close } = await open();
+  try {
+    await paste(page, wishlist());
+    await page.reload();
+    await page.waitForSelector('body[data-ready="true"]');
+    await poster(page).locator('.piece').first().waitFor();
+    assert.equal(await poster(page).locator('.piece').count(), 1);
+  } finally {
+    await close();
+  }
+});
+
+test('a phone screen has no horizontal scroll', async () => {
+  const { page, close } = await open({ viewport: { width: 375, height: 800 } });
+  try {
+    await page.click('#example');
+    await poster(page).locator('.piece').first().waitFor();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(overflow <= 0, `page is ${overflow}px wider than the screen`);
+  } finally {
+    await close();
+  }
+});

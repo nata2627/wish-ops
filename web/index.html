@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wish-ops</title>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="top">
+  <h1 class="logo">wish-ops</h1>
+  <nav class="langs" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="ru">RU</button>
+  </nav>
+</header>
+<main class="layout">
+  <section class="editor">
+    <p class="lead" data-i18n="lead"></p>
+    <label for="json" data-i18n="input_label"></label>
+    <textarea id="json" spellcheck="false" autocomplete="off"></textarea>
+    <div class="actions">
+      <button type="button" id="example" data-i18n="example"></button>
+      <button type="button" id="clear" data-i18n="clear"></button>
+    </div>
+    <div id="errors" class="errors" role="alert" hidden>
+      <p data-i18n="errors_title"></p>
+      <ul></ul>
+    </div>
+  </section>
+  <section class="preview">
+    <div class="preview-bar">
+      <span id="count"></span>
+      <button type="button" id="print" class="primary" data-i18n="print" disabled></button>
+    </div>
+    <p class="hint" data-i18n="print_hint"></p>
+    <p id="empty" class="empty" data-i18n="empty"></p>
+    <iframe id="poster" title="Poster" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals" hidden></iframe>
+  </section>
+</main>
+</body>
+</html>

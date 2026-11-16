@@ -70,3 +70,10 @@ test('work files and secrets are rejected', () => {
   assert.deepEqual(checkFile('.env', Buffer.from('X=1')), ['looks like a secrets file']);
   assert.deepEqual(checkFile('src/k.mjs', Buffer.from(`const k = 'AKIA${'A'.repeat(16)}';`)), ['possible AWS key']);
 });
+
+test('saved store pages keep their text but not private data', () => {
+  const page = `<h1>${CYRILLIC_WORD} ${EM_DASH} shop${'@'}store.test</h1>\nwe act on behalf of the owner\nsecret-name`;
+  assert.deepEqual(checkFile('tests/fixtures/pages/shop.html', Buffer.from(page), { words: ['secret-name'] }), ['contains a private word']);
+  assert.ok(checkFile('tests/fixtures/pages/shop.html', Buffer.from(`/${'Users'}/me`)).length);
+  assert.ok(checkFile('tests/fixtures/notes.md', Buffer.from(page)).length > 1);
+});

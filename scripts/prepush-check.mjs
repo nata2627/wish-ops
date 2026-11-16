@@ -17,6 +17,8 @@ const BINARY = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.pdf
 const WORK_FILES = /^(CLAUDE\.md|AGENTS\.md|\.claude\/|orchestration\/)/;
 const CYRILLIC_OK = /^(dist\/prompt\.ru\.md|web\/i18n\/ru\.json|tests\/fixtures\/|examples\/[^/]+\.ru\.json)$|^tests\/fixtures\//;
 const PLATFORMS_OK = /^(README\.md|skills\/|\.claude-plugin\/|dist\/)/;
+// Store pages saved as test input keep their own text: style rules do not apply, privacy rules do.
+const SAVED_PAGES = /^tests\/fixtures\/pages\//;
 const WORD_RULES_EXEMPT = new Set(['scripts/prepush-check.mjs', 'tests/prepush-check.test.mjs', 'package-lock.json']);
 
 const SECRET_PATTERNS = [
@@ -84,8 +86,13 @@ export function checkFile(path, content, { words = [], personalHashes = new Set(
   for (const [name, re] of SECRET_PATTERNS) if (re.test(text)) problems.push(`possible ${name}`);
   const lines = text.split('\n');
   const at = (re) => lines.findIndex((l) => re.test(l)) + 1;
-  if (text.includes(EM_DASH)) problems.push(`em dash at line ${lines.findIndex((l) => l.includes(EM_DASH)) + 1}`);
+  const saved = SAVED_PAGES.test(path);
+  if (text.includes(EM_DASH) && !saved) problems.push(`em dash at line ${lines.findIndex((l) => l.includes(EM_DASH)) + 1}`);
   if (text.includes(HOME_PATH)) problems.push(`absolute home path at line ${lines.findIndex((l) => l.includes(HOME_PATH)) + 1}`);
+  if (saved) {
+    for (const w of words) if (hasWord(text, w)) problems.push('contains a private word');
+    return problems;
+  }
   if (EMOJI.test(text)) problems.push(`emoji at line ${at(EMOJI)}`);
   if (!CYRILLIC_OK.test(path) && CYRILLIC.test(text)) problems.push(`Cyrillic at line ${at(CYRILLIC)}, only translations may use it`);
   const emails = (text.match(EMAIL) ?? []).filter((e) => !EMAIL_OK.test(e) && !/\.(png|jpe?g|webp|svg|js|mjs|css)$/i.test(e) && !/^[\w-]+@\d/.test(e));

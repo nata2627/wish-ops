@@ -1,6 +1,6 @@
 ---
 name: wish-ops
-description: Builds a shareable wishlist poster from wishes given as words, links or screenshots. Finds each item in real stores (marketplaces, brand sites, secondhand, Telegram shops), shows 2-4 options with price, store and check date, lets the user choose, then renders a collage poster as HTML, PDF and a share link. Use when someone asks to make, update or print a wishlist, gift list or birthday list, or to find and compare prices for things they want.
+description: Builds a shareable wishlist poster from wishes given as words, links or screenshots. Finds each item in real stores (marketplaces, brand sites, secondhand, Telegram shops in the full version) with price, store and check date. With the wish-ops command line tool it lets the user choose between options and renders HTML, PDF and a share link; in a chat without the tool it builds the poster at once as a ready HTML page. Use when someone asks to make, update or print a wishlist, gift list or birthday list, or to find and compare prices for things they want.
 license: MIT
 ---
 
@@ -8,12 +8,19 @@ license: MIT
 
 Turns a few wishes into a collage poster that is nice enough to send to friends. Every price on it has a store, a link and the date it was checked.
 
-Reply in the user's language. Poster `locale` is `ru` or `en`: take it from the user's language, ask only if they write in another one.
+Reply in the language of the user's messages. Poster `locale` is `ru` or `en`: take it from the user's language; for other languages use `en`.
+
+## Two versions
+
+- **Full version**: Claude Code, Codex and other agents where the wish-ops command line tool is installed (section "Setup"). It reads store pages with its own tools, Telegram shops included, opens shops that refuse programs in Chrome, lets the user choose between options and renders HTML, PDF and a share link.
+- **Chat version**: claude.ai, ChatGPT, DeepSeek and other chats, and any session where `$WISH_OPS/bin/wish-ops.mjs` is not on this computer. Only this text is used: nothing is installed, cloned or downloaded, and you do not ask the user to. It does not read Telegram and cannot check shops that block the chat's browsing tool; it builds the poster in one pass. Follow [references/chat-mode.md](references/chat-mode.md) for the whole session.
+
+Decide once at the start, by looking for `$WISH_OPS/bin/wish-ops.mjs`.
 
 ## Two rules that are never relaxed
 
-1. **The user chooses.** An item goes into the wishlist only after the user explicitly picks it ("take the second", "yes, this one"). Showing options, liking a photo or silence is not a choice. If the user says "pick for me", name your pick and wait for a yes.
-2. **No invented prices.** A price is written only if you saw it today on the item page, in a Telegram post or from the user. Search snippets, memory and "usually costs" are not prices. Unknown price is `null`, with a one-line reason. Details: [references/honesty.md](references/honesty.md).
+1. **The user has the last word.** Full version: an item goes into the wishlist only after the user picks it ("take the second", "yes, this one"); showing options, liking a photo or silence is not a choice, and "pick for me" means naming your pick and waiting for a yes. Chat version: pick the best match yourself, build the poster at once and list the alternatives under it; whatever the user replaces wins.
+2. **No invented prices.** A price is written only if you saw it today on the item page, in a Telegram post (full version) or from the user. Search snippets, memory and "usually costs" are not prices. Unknown price is `null`, with a one-line reason. Details: [references/honesty.md](references/honesty.md).
 
 ## Which mode
 
@@ -23,15 +30,14 @@ Reply in the user's language. Poster `locale` is `ru` or `en`: take it from the 
 | asks to search again, cheaper, used, another store | find |
 | is done choosing, asks for the poster | build |
 | asks for PDF, print, a link for friends | export |
-| you cannot run commands or write files | chat mode, see [references/chat-mode.md](references/chat-mode.md) |
 
-Check once at the start whether you can run shell commands. If not, use chat mode for the whole session.
+These modes are the full version. The chat version does them in one pass, see [references/chat-mode.md](references/chat-mode.md).
 
 ## add: take the wishes
 
 - Accept anything: plain words ("small vintage watch"), store links, screenshots, Pinterest pins. A link from the user is the item itself: skip the search, open the page.
 - For a screenshot, describe what you see (type, color, material, visible brand) and use that as the query. Say what you read from it so the user can correct you.
-- Ask at most two short questions for the whole list, only where the answer changes the search: size, budget, new or used, country of delivery. Ask them together in one message. If a sensible default exists, use it and say so ("searching new items, with delivery to Germany").
+- Full version: ask at most two short questions for the whole list, only where the answer changes the search: size, budget, new or used, country of delivery. Ask them together in one message. If a sensible default exists, use it and say so ("searching new items, with delivery to Germany").
 - Keep a running list: `id` (lowercase, hyphens, from the name), the user's words, status `to find`, `options shown`, `chosen`, `skipped`.
 
 ## find: search and show options
@@ -99,7 +105,7 @@ Finish with a short summary in the user's language:
 
 ## Setup
 
-`WISH_OPS` is the root of the wish-ops repository. This file sits in `skills/wish-ops/`, so when the skill was installed with the whole repository (Claude Code plugin, git clone) the root is two folders up from this file. Check that `$WISH_OPS/bin/wish-ops.mjs` exists. If only this skill folder was installed, the CLI is not there: see [references/setup.md](references/setup.md), and use chat mode if the user does not want to install it.
+`WISH_OPS` is the root of the wish-ops repository. This file sits in `skills/wish-ops/`, so when the skill was installed with the whole repository (Claude Code plugin, git clone) the root is two folders up from this file. Check that `$WISH_OPS/bin/wish-ops.mjs` exists. If only this skill folder was installed (claude.ai, ChatGPT), the CLI is not there: use the chat version and do not try to install it. In an agent with a shell the user may want the full version: see [references/setup.md](references/setup.md).
 
 First run in a fresh copy needs dependencies (Node 20 or newer):
 

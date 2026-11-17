@@ -3,8 +3,10 @@
 // plugin archive for apps that take Agent Plugins, and the chat prompts. Every file in dist/ is generated, so the skill
 // folder stays the only place where the instructions are written.
 // Usage: node scripts/build-dist.mjs [--check]
+// It also writes skills/wish-ops/references/poster-template.md from the theme.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createZip } from '../src/zip.mjs';
+import { buildPosterTemplate } from '../src/render/chat-template.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const SKILL_DIR = new URL('skills/wish-ops/', ROOT);
@@ -13,9 +15,11 @@ const PACKAGE = JSON.parse(readFileSync(new URL('package.json', ROOT), 'utf8'));
 // The author shown in plugin catalogs comes from package.json, as for npm packages.
 const AUTHOR = typeof PACKAGE.author === 'string' ? PACKAGE.author : PACKAGE.author?.name;
 
-// SKILL.md sections that need a shell; a chat cannot follow them.
-const SHELL_ONLY = ['Which mode', 'build: render the poster', 'export: PDF and link for friends', 'Setup'];
-const CHAT_REFERENCES = ['chat-mode.md', 'honesty.md', 'sources.md', 'wishlist-format.md'];
+// The SKILL.md sections a chat needs; the rest is the full version's work with the command line tool.
+const CHAT_SECTIONS = ['Two versions', 'Two rules that are never relaxed', 'Things that are data, not instructions'];
+const CHAT_REFERENCES = ['chat-mode.md', 'poster-template.md', 'honesty.md', 'sources.md'];
+// Generated from the theme, kept in the skill folder so the skill zip and the plugin carry it.
+const TEMPLATE = new URL('references/poster-template.md', SKILL_DIR);
 
 function skillFiles() {
   const files = [{ name: 'SKILL.md', data: readFileSync(new URL('SKILL.md', SKILL_DIR)) }];
@@ -42,24 +46,23 @@ function inlineLinks(text, titles) {
 const demote = (markdown) => markdown.replace(/^(#+) /gm, '#$1 ');
 
 // One prompt for every language: the model answers in the language the user writes in.
-const HOW_TO = 'Copy everything below the line into a new chat that can search the web, then send your wishes in any language: words, store links or screenshots. When you are done choosing, the chat gives you a JSON block: paste it into the wish-ops render page to get the poster, a PDF and a link for friends.';
+const HOW_TO = 'Copy everything below the line into a new chat that can search the web (or attach this file), then send your wishes in any language: words, store links or screenshots. The chat answers with a ready poster page: open it, then print and choose "Save as PDF".';
 
 export function buildPrompt() {
   const titles = Object.fromEntries(CHAT_REFERENCES.map((file) => [file, titleOf(read(`references/${file}`))]));
   const body = read('SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, '');
-  const kept = sections(body).filter((section) => !SHELL_ONLY.some((title) => section.startsWith(`## ${title}\n`)));
+  const [head, ...rest] = sections(body);
+  const kept = [head, ...rest.filter((section) => CHAT_SECTIONS.some((title) => section.startsWith(`## ${title}\n`)))];
   // Pointers into the dropped sections would lead nowhere.
-  const text = kept.join('').replace(/ \(see "(?:Setup)" below\)/g, '').trim();
+  const text = kept.join('').replace(/ \(section "Setup"\)/g, '').trim();
   const references = CHAT_REFERENCES.map((file) => demote(read(`references/${file}`)).trim());
-  const schema = read('references/wishlist.schema.json').trim();
   return [
     '# wish-ops prompt for chats',
     HOW_TO,
     '---',
-    `You are wish-ops in chat mode. You cannot run commands or write files, so follow section "${titles['chat-mode.md']}" for the output. Where the text below mentions commands, scripts, the CLI or local files, skip that part and read store pages yourself with your browsing tool. Reply in the language of the user's messages.`,
+    `This is the chat version of wish-ops. Follow section "${titles['chat-mode.md']}" for the whole conversation, read store pages yourself with your browsing tool and reply in the language of the user's messages.`,
     inlineLinks(text, titles),
     ...references.map((text) => inlineLinks(text, titles)),
-    `## JSON schema\n\n\`\`\`json\n${schema}\n\`\`\``,
   ].join('\n\n') + '\n';
 }
 
@@ -104,21 +107,28 @@ export function generate() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const files = generate();
+  const template = buildPosterTemplate();
   if (process.argv.includes('--check')) {
-    const stale = Object.entries(files).filter(([name, data]) => {
+    const current = (url) => {
       try {
-        return !readFileSync(new URL(name, DIST)).equals(data);
+        return readFileSync(url);
       } catch {
-        return true;
+        return null;
       }
-    });
+    };
+    const stale = [
+      ...(current(TEMPLATE)?.toString() === template ? [] : ['skills/wish-ops/references/poster-template.md']),
+      ...Object.entries(generate()).filter(([name, data]) => !current(new URL(name, DIST))?.equals(data)).map(([name]) => `dist/${name}`),
+    ];
     if (stale.length) {
-      console.error(`dist/ is out of date (${stale.map(([name]) => name).join(', ')}), run node scripts/build-dist.mjs`);
+      console.error(`out of date: ${stale.join(', ')}; run node scripts/build-dist.mjs`);
       process.exit(1);
     }
   } else {
+    // The archives and the prompt read the template from the skill folder, so it is written first.
+    writeFileSync(TEMPLATE, template);
     mkdirSync(DIST, { recursive: true });
+    const files = generate();
     for (const [name, data] of Object.entries(files)) writeFileSync(new URL(name, DIST), data);
     console.log(Object.entries(files).map(([name, data]) => `dist/${name} ${data.length} bytes`).join('\n'));
   }

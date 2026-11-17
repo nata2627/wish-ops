@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildPosterTemplate, slotTable } from '../src/render/chat-template.mjs';
+import { pickGrid, render, slotsFor } from '../src/render/render.mjs';
+import { loadStrings, loadTheme } from '../src/render/load-theme.mjs';
+
+const theme = loadTheme('sage-collage');
+const template = buildPosterTemplate();
+const block = (name) => template.split(`## ${name}`)[1].match(/```\w*\n([\s\S]*?)\n```/)[1];
+
+// Fills the template the way the chat is told to: placeholders only.
+function fill(title, items) {
+  const row = slotTable(theme.config).find((r) => r.count === items.length);
+  const stars = block('Stars').split('\n').find((l) => l.startsWith(`grid ${row.grid}: `)).slice(`grid ${row.grid}: `.length);
+  const pieces = items.map((item, i) => block('Item')
+    .replace('SLOT', row.slots[i]).replace('URL', item.url).replace('PHOTO', item.photo)
+    .replace('NAME', item.name).replace('PRICE', item.price).replace('STORE', item.store)
+    .replaceAll('NO_PHOTO', 'no photo'));
+  return block('Page')
+    .replace('LANG', 'ru').replaceAll('TITLE', title).replace('LETTERS', [...title].length)
+    .replace('STARS', stars).replace('ITEMS', pieces.join('\n')).replace('FOOTER', 'tap an item');
+}
+
+test('the template has a slot row for 1 to 16 items that matches the renderer', () => {
+  const rows = slotTable(theme.config);
+  assert.deepEqual(rows.map((r) => r.count), Array.from({ length: 16 }, (_, i) => i + 1));
+  for (const row of rows) {
+    const slots = slotsFor(pickGrid(row.count, theme.config), theme.config, row.count);
+    row.slots.forEach((style, i) => assert.match(style, new RegExp(`--r:${slots[i].r}deg;--k:${slots[i].k}$`)));
+    assert.ok(template.includes(`${row.count} item${row.count > 1 ? 's' : ''} (grid ${row.grid}): ${row.slots.join(' | ')}`));
+  }
+  assert.doesNotMatch(template, /@font-face|base64/);
+  assert.doesNotMatch(template, /\p{Script=Cyrillic}/u);
+});
+
+test('a filled template puts items where the renderer does and keeps titles on the sheet', async () => {
+  const { chromium } = await import('playwright');
+  const items = Array.from({ length: 5 }, (_, i) => ({
+    url: `https://shop.example/${i}`, photo: 'https://shop.example/missing.jpg', name: `Item ${i}`, price: '1 450 ₽', store: 'Shop',
+  }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 800, height: 1500 } });
+    const boxes = async (html) => {
+      await page.setContent(html);
+      return page.evaluate(() => [...document.querySelectorAll('.frame')].map((p) => {
+        const r = p.getBoundingClientRect();
+        return [Math.round(r.x), Math.round(r.y), Math.round(r.width)];
+      }));
+    };
+    const wishlist = { version: 1, title: 'x', locale: 'ru', items: items.map((it, i) => ({ id: `i${i}`, name: it.name, price: 1450, currency: 'RUB', url: it.url })) };
+    const fromRenderer = await boxes(render(wishlist, { theme, strings: loadStrings('ru') }));
+    const fromTemplate = await boxes(fill('x', items));
+    fromTemplate.forEach((box, i) => box.forEach((v, j) => assert.ok(Math.abs(v - fromRenderer[i][j]) <= 2, `piece ${i}: ${box} vs ${fromRenderer[i]}`)));
+
+    for (const title of ['Wishlist', '\u0412\u0438\u0448\u043b\u0438\u0441\u0442', '\u041c\u043e\u0439 \u0432\u0438\u0448\u043b\u0438\u0441\u0442', '\u0425\u043e\u0447\u0443 \u043d\u0430 \u0434\u0435\u043d\u044c \u0440\u043e\u0436\u0434\u0435\u043d\u0438\u044f', 'Birthday wishlist 2026']) {
+      await page.setContent(fill(title, items));
+      await page.evaluate((t) => document.fonts.load('800 100px Unbounded', t.toUpperCase()).catch(() => {}), title);
+      const { text, card } = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('.word'));
+        return { text: range.getBoundingClientRect().width, card: document.querySelector('.card').getBoundingClientRect().width };
+      });
+      assert.ok(text <= card * 0.95, `"${title}": ${Math.round(text)} of ${Math.round(card)} px`);
+    }
+    // A photo that does not load turns into the plate.
+    await page.setContent(fill('x', items));
+    await page.waitForFunction(() => document.querySelectorAll('.plate').length === 5, null, { timeout: 5000 });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the skill folder carries the current template', () => {
+  assert.equal(readFileSync(new URL('../skills/wish-ops/references/poster-template.md', import.meta.url), 'utf8'), template);
+});

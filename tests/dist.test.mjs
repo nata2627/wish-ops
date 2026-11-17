@@ -34,13 +34,15 @@ test('plugin archive has plugin.json at the root and the skill under skills/', (
   for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.ok(ui[field], field);
 });
 
-test('chat prompt is self-contained and in English', () => {
-  const schema = readFileSync(new URL('references/wishlist.schema.json', SKILL), 'utf8').trim();
+test('chat prompt is the chat version: self-contained, in English, with the poster template', () => {
   const prompt = buildPrompt();
   assert.doesNotMatch(prompt, /\]\((references\/)?[\w.-]+\.(md|json)\)/, 'link to a file the chat does not have');
-  assert.doesNotMatch(prompt, /"Setup"|SKILL\.md|^## (Which mode|build|export|Setup)\b/m, 'pointer to a part the chat does not have');
-  assert.ok(prompt.includes(`\`\`\`json\n${schema}\n\`\`\``), 'schema missing');
-  for (const title of ['Chat mode', 'Honest data', 'Where to search', 'wishlist.json']) assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
+  assert.doesNotMatch(prompt, /SKILL\.md|^## (Which mode|add|find|build|export|Setup|Report at the end)\b/m, 'a full-version section left in');
+  assert.doesNotMatch(prompt, /read-page\.mjs|extract-product\.mjs|npm install/, 'command line steps left in');
+  for (const title of ['Two versions', 'Two rules that are never relaxed', 'Chat mode', 'Poster template', 'Honest data', 'Where to search']) {
+    assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
+  }
+  assert.ok(prompt.includes(readFileSync(new URL('references/poster-template.md', SKILL), 'utf8').split('## Page')[1].trim().split('\n')[0]));
   assert.doesNotMatch(prompt, /\p{Script=Cyrillic}/u);
-  assert.match(prompt, /Reply in the language of the user's messages/);
+  assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);
 });

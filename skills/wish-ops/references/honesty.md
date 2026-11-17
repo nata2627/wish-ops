@@ -24,7 +24,7 @@ The poster goes to friends who will try to buy from it. A wrong price or a dead 
 - `url` is the item page you opened, not a search or category page, without tracking parameters (`utm_*`, `ref`, session ids). No affiliate links.
 - `store` is the shop name as the shop writes it. On a marketplace with many sellers, the marketplace name; add the seller in `note` if it matters.
 - `availability` and `condition` in offers are copied from the page in plain words ("in stock", "1 left", "used, good"). If the page does not say, leave them out.
-- A Telegram shop has no cart: the price and stock come from the post, `contact` holds the seller's username or link from the post, `url` is the post link `https://t.me/<channel>/<id>`.
+- A Telegram shop (full version only) has no cart: the price and stock come from the post, `contact` holds the seller's username or link from the post, `url` is the post link `https://t.me/<channel>/<id>`.
 
 ## Photo
 

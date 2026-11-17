@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { detectBlock } from '../extract.mjs';
+import { pace } from './pace.mjs';
 
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const RETRY_STATUSES = new Set([401, 403, 429, 498, 439]);
@@ -195,6 +196,7 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
 }
 
 export async function fetchPage(url, { timeoutMs = 20000, browser = {}, curl = true, log = () => {} } = {}) {
+  await pace(url);
   const plain = await plainFetch(url, timeoutMs);
   if (!needsBrowser(plain)) {
     if (plain.status !== 200) return { ok: false, html: plain.html, status: plain.status, via: 'fetch', url: plain.url, reason: plain.error ?? `HTTP ${plain.status}` };

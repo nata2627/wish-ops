@@ -29,10 +29,5 @@
     "add_photo": "Add photo",
     "replace_photo": "Change photo",
     "photo_failed": "could not read {file} as an image"
-  },
-  "prompt": {
-    "title": "wish-ops prompt for chats",
-    "how_to": "Copy everything below the line into a new chat that can search the web, then send your wishes: words, store links or screenshots. When you are done choosing, the chat gives you a JSON block: paste it into the wish-ops render page to get the poster, a PDF and a link for friends.",
-    "reply_language": "Reply in the user's language."
   }
 }

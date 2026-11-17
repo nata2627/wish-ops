@@ -10,6 +10,8 @@ const ROOT = new URL('../', import.meta.url);
 const SKILL_DIR = new URL('skills/wish-ops/', ROOT);
 const DIST = new URL('dist/', ROOT);
 const PACKAGE = JSON.parse(readFileSync(new URL('package.json', ROOT), 'utf8'));
+// The author shown in plugin catalogs comes from package.json, as for npm packages.
+const AUTHOR = typeof PACKAGE.author === 'string' ? PACKAGE.author : PACKAGE.author?.name;
 
 // SKILL.md sections that need a shell; a chat cannot follow them.
 const SHELL_ONLY = ['Which mode', 'build: render the poster', 'export: PDF and link for friends', 'Setup'];
@@ -39,8 +41,10 @@ function inlineLinks(text, titles) {
 
 const demote = (markdown) => markdown.replace(/^(#+) /gm, '#$1 ');
 
-export function buildPrompt(lang) {
-  const strings = JSON.parse(readFileSync(new URL(`web/i18n/${lang}.json`, ROOT), 'utf8')).prompt;
+// One prompt for every language: the model answers in the language the user writes in.
+const HOW_TO = 'Copy everything below the line into a new chat that can search the web, then send your wishes in any language: words, store links or screenshots. When you are done choosing, the chat gives you a JSON block: paste it into the wish-ops render page to get the poster, a PDF and a link for friends.';
+
+export function buildPrompt() {
   const titles = Object.fromEntries(CHAT_REFERENCES.map((file) => [file, titleOf(read(`references/${file}`))]));
   const body = read('SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, '');
   const kept = sections(body).filter((section) => !SHELL_ONLY.some((title) => section.startsWith(`## ${title}\n`)));
@@ -49,10 +53,10 @@ export function buildPrompt(lang) {
   const references = CHAT_REFERENCES.map((file) => demote(read(`references/${file}`)).trim());
   const schema = read('references/wishlist.schema.json').trim();
   return [
-    `# ${strings.title}`,
-    strings.how_to,
+    '# wish-ops prompt for chats',
+    HOW_TO,
     '---',
-    `You are wish-ops in chat mode. You cannot run commands or write files, so follow section "${titles['chat-mode.md']}" for the output. Where the text below mentions commands, scripts, the CLI or local files, skip that part and read store pages yourself with your browsing tool. ${strings.reply_language}`,
+    `You are wish-ops in chat mode. You cannot run commands or write files, so follow section "${titles['chat-mode.md']}" for the output. Where the text below mentions commands, scripts, the CLI or local files, skip that part and read store pages yourself with your browsing tool. Reply in the language of the user's messages.`,
     inlineLinks(text, titles),
     ...references.map((text) => inlineLinks(text, titles)),
     `## JSON schema\n\n\`\`\`json\n${schema}\n\`\`\``,
@@ -71,6 +75,7 @@ export function buildPlugin() {
     name: 'wish-ops',
     version: PACKAGE.version,
     description: PACKAGE.description,
+    ...(AUTHOR ? { author: { name: AUTHOR } } : {}),
     license: PACKAGE.license,
     keywords: ['wishlist', 'gifts', 'poster', 'prices'],
     extensions: {
@@ -79,7 +84,7 @@ export function buildPlugin() {
           displayName: 'wish-ops',
           shortDescription: 'Wishlist poster from your wishes, with checked prices',
           longDescription: 'Finds each wish in real stores, shows options with price, store and check date, lets you choose, and returns the wishlist as JSON for the wish-ops render page: poster, PDF and a link for friends.',
-          developerName: 'wish-ops',
+          developerName: AUTHOR ?? 'wish-ops',
         },
       },
     },
@@ -94,8 +99,7 @@ export function generate() {
   return {
     'wish-ops-skill.zip': buildSkillZip(),
     'wish-ops-plugin.zip': buildPlugin(),
-    'prompt.en.md': Buffer.from(buildPrompt('en')),
-    'prompt.ru.md': Buffer.from(buildPrompt('ru')),
+    'prompt.md': Buffer.from(buildPrompt()),
   };
 }
 

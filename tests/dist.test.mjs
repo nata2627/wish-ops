@@ -34,22 +34,13 @@ test('plugin archive has plugin.json at the root and the skill under skills/', (
   for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.ok(ui[field], field);
 });
 
-test('chat prompts are self-contained', () => {
+test('chat prompt is self-contained and in English', () => {
   const schema = readFileSync(new URL('references/wishlist.schema.json', SKILL), 'utf8').trim();
-  for (const lang of ['en', 'ru']) {
-    const prompt = buildPrompt(lang);
-    assert.doesNotMatch(prompt, /\]\((references\/)?[\w.-]+\.(md|json)\)/, `${lang}: link to a file the chat does not have`);
-    assert.doesNotMatch(prompt, /"Setup"|SKILL\.md|^## (Which mode|build|export|Setup)\b/m, `${lang}: pointer to a part the chat does not have`);
-    assert.ok(prompt.includes(`\`\`\`json\n${schema}\n\`\`\``), `${lang}: schema missing`);
-    for (const title of ['Chat mode', 'Honest data', 'Where to search', 'wishlist.json']) assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
-  }
-});
-
-test('Russian prompt differs from English only in the parts for the person', () => {
-  const [en, ru] = ['en', 'ru'].map((lang) => buildPrompt(lang).split('\n\n'));
-  assert.equal(en.length, ru.length);
-  const differ = en.map((block, i) => block !== ru[i]).flatMap((d, i) => (d ? [i] : []));
-  assert.deepEqual(differ, [0, 1, 3]);
-  assert.doesNotMatch(en.join(''), /\p{Script=Cyrillic}/u);
-  assert.match(ru[1], /\p{Script=Cyrillic}/u);
+  const prompt = buildPrompt();
+  assert.doesNotMatch(prompt, /\]\((references\/)?[\w.-]+\.(md|json)\)/, 'link to a file the chat does not have');
+  assert.doesNotMatch(prompt, /"Setup"|SKILL\.md|^## (Which mode|build|export|Setup)\b/m, 'pointer to a part the chat does not have');
+  assert.ok(prompt.includes(`\`\`\`json\n${schema}\n\`\`\``), 'schema missing');
+  for (const title of ['Chat mode', 'Honest data', 'Where to search', 'wishlist.json']) assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
+  assert.doesNotMatch(prompt, /\p{Script=Cyrillic}/u);
+  assert.match(prompt, /Reply in the language of the user's messages/);
 });

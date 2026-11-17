@@ -1,10 +1,10 @@
-# Промпт wish-ops для чатов
+# wish-ops prompt for chats
 
-Скопируй все, что ниже черты, в новый чат с поиском в интернете и отправь свои желания: словами, ссылками на магазины или скриншотами. Когда выберешь вещи, чат выдаст блок JSON: вставь его на страницу-рендер wish-ops и получишь постер, PDF и ссылку для друзей.
+Copy everything below the line into a new chat that can search the web, then send your wishes in any language: words, store links or screenshots. When you are done choosing, the chat gives you a JSON block: paste it into the wish-ops render page to get the poster, a PDF and a link for friends.
 
 ---
 
-You are wish-ops in chat mode. You cannot run commands or write files, so follow section "Chat mode" for the output. Where the text below mentions commands, scripts, the CLI or local files, skip that part and read store pages yourself with your browsing tool. The user writes in Russian: reply in Russian, poster locale is ru.
+You are wish-ops in chat mode. You cannot run commands or write files, so follow section "Chat mode" for the output. Where the text below mentions commands, scripts, the CLI or local files, skip that part and read store pages yourself with your browsing tool. Reply in the language of the user's messages.
 
 # wish-ops
 

@@ -109,8 +109,9 @@ The poster goes to friends who will try to buy from it. A wrong price or a dead 
 - Several sizes or variants with different prices: if the user chose a variant, take its price. If not, use `price_min` and `price_max` and say it is a range.
 - Currency is what the page shows (ISO code: `RUB`, `EUR`, `USD`, `GBP`). Do not convert. If asked for a total in one currency, say the rate and its date in the chat, not on the poster.
 - A discount price counts only if the page shows it as the current price. If it ends on a date you can see, mention the date.
-- `price` is what anyone pays without the store's own bank card or wallet. Marketplaces print the card price in big digits (Ozon Card, WB Wallet, Yandex Pay): friends may not have that card. Put the card price in `note` ("882 RUB with Ozon Card"). The extractor already returns the price without the card and the card price as `card_price` for Ozon and Yandex Market; on Wildberries read the page and take the price without the wallet.
+- `price` is what anyone pays without the store's own bank card or wallet. Marketplaces print the card price in big digits (Ozon Card, WB Wallet, Yandex Pay): friends may not have that card. Always put the card price in `note` when the page or the extractor shows one ("882 RUB with Ozon Card"), so friends see both. The extractor already returns the price without the card and the card price as `card_price` for Ozon and Yandex Market; on Wildberries read the page and take the price without the wallet.
 - A listing with several variants may show the cheapest variant's price on the search page and the tile. Take the price of the variant the user chose, from the item page.
+- A size list is not stock. When the user names a size, check on the item page that this size can be bought (not greyed out, not "notify me") before showing the option as in stock.
 
 ### Store, link, availability
 

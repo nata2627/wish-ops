@@ -39,9 +39,11 @@ test('chat prompt is the chat version: self-contained, in English, with the post
   assert.doesNotMatch(prompt, /\]\((references\/)?[\w.-]+\.(md|json)\)/, 'link to a file the chat does not have');
   assert.doesNotMatch(prompt, /SKILL\.md|^## (Which mode|add|find|build|export|Setup|Report at the end)\b/m, 'a full-version section left in');
   assert.doesNotMatch(prompt, /read-page\.mjs|extract-product\.mjs|npm install/, 'command line steps left in');
-  for (const title of ['Two versions', 'Two rules that are never relaxed', 'Chat mode', 'Poster template', 'Honest data', 'Where to search']) {
-    assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
-  }
+  assert.match(prompt.split('\n---\n')[1], /^\s*# Chat mode\n\nAnswer the user's first message with a finished wishlist poster\./, 'the contract opens the prompt');
+  assert.match(prompt, /## Before you send\n\n(- \[ \] .+\n)+$/, 'the checklist ends the prompt');
+  for (const title of ['Rules', 'How to pick', 'The answer', 'Poster template']) assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
+  assert.doesNotMatch(prompt, /^## (Two versions|Honest data|Where to search|Known behavior)/m, 'full-version text in the chat prompt');
+  assert.doesNotMatch(prompt, /extractor|curl|Chrome|price_source|Shopify/, 'tool details of the full version');
   assert.ok(prompt.includes(readFileSync(new URL('references/poster-template.md', SKILL), 'utf8').split('## Page')[1].trim().split('\n')[0]));
   assert.doesNotMatch(prompt, /\p{Script=Cyrillic}/u);
   assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);

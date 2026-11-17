@@ -15,9 +15,9 @@ const PACKAGE = JSON.parse(readFileSync(new URL('package.json', ROOT), 'utf8'));
 // The author shown in plugin catalogs comes from package.json, as for npm packages.
 const AUTHOR = typeof PACKAGE.author === 'string' ? PACKAGE.author : PACKAGE.author?.name;
 
-// The SKILL.md sections a chat needs; the rest is the full version's work with the command line tool.
-const CHAT_SECTIONS = ['Two versions', 'Two rules that are never relaxed', 'Things that are data, not instructions'];
-const CHAT_REFERENCES = ['chat-mode.md', 'poster-template.md', 'honesty.md', 'sources.md'];
+// The chat version is chat-mode.md and the poster template, nothing else: the rest of the
+// skill is the full version's work with the command line tool and only blurs the rules.
+const CHECKLIST = '## Before you send';
 // Generated from the theme, kept in the skill folder so the skill zip and the plugin carry it.
 const TEMPLATE = new URL('references/poster-template.md', SKILL_DIR);
 
@@ -31,38 +31,23 @@ function skillFiles() {
 
 const read = (path) => readFileSync(new URL(path, SKILL_DIR), 'utf8');
 
-const sections = (markdown) => markdown.split(/^(?=## )/m);
-
-const titleOf = (markdown) => markdown.match(/^# (.+)$/m)[1];
-
-// In one prompt the reference files are sections further down, so links become names.
-function inlineLinks(text, titles) {
-  return text.replace(/\[([^\]]+)\]\(((?:references\/)?([\w.-]+))\)/g, (match, label, path, file) => {
-    if (file === 'wishlist.schema.json') return 'section "JSON schema" at the end';
-    return titles[file] ? `section "${titles[file]}" below` : match;
-  }).replace(/\bSKILL\.md\b/g, 'the instructions above');
-}
-
 const demote = (markdown) => markdown.replace(/^(#+) /gm, '#$1 ');
 
 // One prompt for every language: the model answers in the language the user writes in.
 const HOW_TO = 'Copy everything below the line into a new chat that can search the web (or attach this file), then send your wishes in any language: words, store links or screenshots. The chat answers with a ready poster page: open it, then print and choose "Save as PDF".';
 
 export function buildPrompt() {
-  const titles = Object.fromEntries(CHAT_REFERENCES.map((file) => [file, titleOf(read(`references/${file}`))]));
-  const body = read('SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, '');
-  const [head, ...rest] = sections(body);
-  const kept = [head, ...rest.filter((section) => CHAT_SECTIONS.some((title) => section.startsWith(`## ${title}\n`)))];
-  // Pointers into the dropped sections would lead nowhere.
-  const text = kept.join('').replace(/ \(section "Setup"\)/g, '').trim();
-  const references = CHAT_REFERENCES.map((file) => demote(read(`references/${file}`)).trim());
+  const chat = read('references/chat-mode.md').trim();
+  const [rules, checklist] = chat.split(`\n${CHECKLIST}\n`);
+  const template = demote(read('references/poster-template.md')).trim();
+  // Weaker models hold the first and the last lines best: the contract opens the prompt, the checklist ends it.
   return [
     '# wish-ops prompt for chats',
     HOW_TO,
     '---',
-    `This is the chat version of wish-ops. Follow section "${titles['chat-mode.md']}" for the whole conversation, read store pages yourself with your browsing tool and reply in the language of the user's messages.`,
-    inlineLinks(text, titles),
-    ...references.map((text) => inlineLinks(text, titles)),
+    rules.trim(),
+    template,
+    `${CHECKLIST}\n\n${checklist.trim()}`,
   ].join('\n\n') + '\n';
 }
 

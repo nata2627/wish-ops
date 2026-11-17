@@ -8,6 +8,8 @@ license: MIT
 
 Turns a few wishes into a collage poster that is nice enough to send to friends. Every price on it has a store, a link and the date it was checked.
 
+**Chat version first check.** If `$WISH_OPS/bin/wish-ops.mjs` (section "Setup") is not on this computer, as in claude.ai and ChatGPT, follow only [references/chat-mode.md](references/chat-mode.md) and [references/poster-template.md](references/poster-template.md) and skip the rest of this file.
+
 Reply in the language of the user's messages. Poster `locale` is `ru` or `en`: take it from the user's language; for other languages use `en`.
 
 ## Two versions

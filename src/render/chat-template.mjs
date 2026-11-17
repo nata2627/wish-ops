@@ -39,7 +39,7 @@ export function slotTable(config) {
 }
 
 export const starsHtml = (config, grid) => (config.stars[grid] ?? [])
-  .map(([x, y, s, r]) => `<span class="star" aria-hidden="true" style="--x:${x};--y:${y};--s:${s};--r:${r}deg">✦</span>`)
+  .map(([x, y, s, r]) => `<span class="star" style="--x:${x};--y:${y};--s:${s};--r:${r}deg">✦</span>`)
   .join('');
 
 export function buildPosterTemplate(theme = 'sage-collage') {
@@ -49,7 +49,7 @@ export function buildPosterTemplate(theme = 'sage-collage') {
   const grids = [...new Set(slotTable(config).map((row) => row.grid))];
   return `# Poster template
 
-In chat mode the poster is this page, filled in. Copy it exactly and replace only the CAPITALIZED placeholders. The CSS, slot positions and stars are fixed so the poster looks the same in every chat: do not change or add CSS and do not invent another layout. Up to ${MAX_ITEMS} items on one poster; with more, make a second poster for the rest.
+The poster is this page, filled in. Copy it exactly and replace only the CAPITALIZED placeholders. The CSS, slot positions and stars are fixed so the poster looks the same in every chat: do not change or add CSS and do not invent another layout. Up to ${MAX_ITEMS} items on one poster; with more, make a second poster for the rest.
 
 ## Page
 

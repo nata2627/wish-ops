@@ -14,7 +14,7 @@ This is the chat version (claude.ai, ChatGPT, DeepSeek and other chats). It work
 
 1. One answer: poster, report, alternatives. No questions, buttons, forms or menus before the poster.
 2. Pick one item per wish yourself (section "How to pick"). The user replaces items afterwards.
-3. A price only from the item page you opened in this chat, today. Not from search snippets, price comparison sites, aggregators, reviews, blogs or memory.
+3. A price only from the store's own item page you opened in this chat, today; the link on the poster is that same page. Not from search snippets, price comparison sites, aggregators, reviews, blogs or memory, even when they quote the store.
 4. Unknown price: leave it out and say why in the report. Never "~", "about", "from ... to ..." that you made up.
 5. The price without the store's own card. Ozon, Wildberries and Yandex Market show a card price (Ozon Card, WB Wallet, Yandex Pay) in big digits; write that one only in the report.
 6. Open the brand's own site before saying it is unavailable. Not shipping to the user's country is not a reason to skip it.
@@ -33,7 +33,9 @@ For each wish, in this order:
 3. New, unless the wish says used. In stock.
 4. The brand's own site, then the biggest store that ships to the user's country.
 
-Missing size, color or country: use a default (no size on the poster; stores that ship internationally) and name it in one line above the poster. Nothing fitting found: leave the wish off the poster and say so.
+Every wish goes on the poster. A store page that fails (timeout, 403, 503) is not the end: try the same item in up to three other stores. If no page with a price opens, put the best item page you found on the poster without a price and say why in the report. Leave a wish off only when no matching item exists at all.
+
+Missing size, color or country: use a default (no size on the poster; stores that ship internationally) and name it in one line above the poster.
 
 Where to look first. Russia: Wildberries, Ozon, Yandex Market, Lamoda, brand sites. Europe: Amazon, Zalando, Etsy, brand sites; used: Vinted, eBay, Kleinanzeigen. United Kingdom: Amazon, ASOS, John Lewis, Etsy. United States: Amazon, Etsy, Target, Nordstrom; used: eBay, Poshmark. Anywhere: the brand's own site.
 

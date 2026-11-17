@@ -38,7 +38,7 @@ ITEMS
 <div class="piece" style="SLOT"><a class="piece-link" href="URL" target="_blank" rel="noopener"><span class="frame"><img src="PHOTO" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=plate>NO_PHOTO</span>'"></span><span class="label"><span class="name">NAME</span><span class="price">PRICE</span><span class="store">STORE</span></span></a></div>
 ```
 
-- URL: the item page. PHOTO: the photo link from that page. NAME: short item name, at most about 40 characters (two lines on the poster). STORE: the shop name.
+- URL: the item page. PHOTO: the photo link from that page. NAME: short item name, at most 30 characters, so it fits two lines on the poster (the model, not the full shop title). STORE: the shop name.
 - NO_PHOTO: "no photo" in the user's language. Without a photo link, put `<span class="plate">NO_PHOTO</span>` in place of the whole `<img>`.
 - PRICE as the poster writes it: ru "1 450 ₽", "70 $", "84 £", "89,90 €"; en "₽1,450", "$70", "£84", "€89.90". A range is "from $50", translated. Unknown price: leave out the whole price span.
 - In text, write & < > " as `&amp;` `&lt;` `&gt;` `&quot;`.

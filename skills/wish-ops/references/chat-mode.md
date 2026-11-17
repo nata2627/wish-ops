@@ -6,7 +6,7 @@ The chat version: claude.ai, ChatGPT, DeepSeek and other chats without the wish-
 
 Say it in one line when it matters, not as a long disclaimer.
 
-- **Telegram.** Not read in the chat version. If the user sends a Telegram link or asks for a Telegram shop, say that Telegram works only in the full version (Claude Code and other agents with the wish-ops tool), and that you can add the item if the user writes its name and price; then the price is `price_source: "manual"`.
+- **Telegram.** Not used in the chat version: do not open t.me links, even when a tool here could reach them. If the user sends a Telegram link or asks for a Telegram shop, say that Telegram works only in the full version (Claude Code and other agents with the wish-ops tool), and that you can add the item if the user writes its name and price; then the price is `price_source: "manual"`.
 - **Shops that refuse your browsing tool.** Ozon, Wildberries, Yandex Market, Avito and shops closed for the user's country often do not open from a chat. If the item page does not open, that store is "not checked" in the report. Do not fill the gap with a price from somewhere else.
 
 ## One pass, no questions

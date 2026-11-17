@@ -31,6 +31,8 @@ before(async () => {
     if (req.url === '/loop') return res.writeHead(302, { location: isBrowser ? '/open' : '/loop' }).end();
     // Node's fetch sends sec-fetch-mode: cors, curl sends none: stands in for a shop that checks fetch but not curl.
     if (req.url === '/curl-ok') return req.headers['sec-fetch-mode'] === 'cors' ? send(200, CHECK) : send(200, PRODUCT);
+    if (req.url === '/spa') return send(200, '<title>Item</title><script>fetch("/api/card?nm=5").then((r) => r.text()).then((t) => { document.title = t; })</script>');
+    if (req.url === '/api/card?nm=5') return res.writeHead(200, { 'content-type': 'application/json' }).end('{"products":[{"id":5}]}');
     if (req.url === '/denied') return send(403, '<title>Access denied</title><p>Not available in your country</p>');
     return send(404, 'missing');
   });
@@ -120,4 +122,10 @@ test('Chrome started as a program opens pages and quits', async () => {
   const page = await openInBrowser(`${base}/open`, { headless: true, chrome: chromium.executablePath(), profileDir });
   assert.deepEqual([page.ok, page.via], [true, 'chrome'], page.reason);
   assert.match(page.html, /og:price:amount/);
+});
+
+test('collect keeps the JSON a page loads for itself', async () => {
+  const page = await openInBrowser(`${base}/spa`, { ...browser, collect: /\/api\/card\?/, settleMs: 5000 });
+  assert.equal(page.ok, true, page.reason);
+  assert.deepEqual(page.responses.map((r) => JSON.parse(r.body).products[0].id), [5]);
 });

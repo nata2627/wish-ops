@@ -148,7 +148,7 @@ export const checkMessage = (reason, waitMs) => (waitMs > AUTO_WAIT_MS
   ? `${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitMs / 1000)} seconds.`
   : `${reason}. Waiting up to ${Math.round(waitMs / 1000)} seconds for it to pass by itself.`);
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, onCheck = () => {} } = {}) {
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, collect = null, onCheck = () => {} } = {}) {
   const { context, close, via } = await launch({ profileDir, headless, chrome });
   try {
     const page = context.pages()[0] ?? await context.newPage();
@@ -157,6 +157,14 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
     page.on('response', (r) => {
       if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status();
     });
+    // collect: JSON the page asks its own server for (WB loads the item card this way).
+    // Reading those answers needs no extra request and nothing copied from the site's code.
+    const bodies = [];
+    if (collect) {
+      page.on('response', (r) => {
+        if (collect.test(r.url())) bodies.push(r.text().then((body) => ({ url: r.url(), body }), () => null));
+      });
+    }
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
     await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
     let html = await page.content();
@@ -183,7 +191,8 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
       await page.waitForLoadState('networkidle', { timeout: settleMs }).catch(() => {});
       html = await page.content();
     }
-    const result = { html, status, via, url: page.url() };
+    const responses = (await Promise.all(bodies)).filter(Boolean);
+    const result = { html, status, via, url: page.url(), ...(collect ? { responses } : {}) };
     const waited = `${Math.round(waitForPersonMs / 1000)} s`;
     if (block?.kind === 'check') return { ok: false, ...result, needs_person: true, reason: `${block.reason}, not passed within ${waited}` };
     if (block) return { ok: false, ...result, reason: block.reason };

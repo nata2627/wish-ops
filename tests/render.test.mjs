@@ -99,3 +99,25 @@ test('image that failed to embed falls back to the plate', () => {
   assert.ok(!html.includes('example.com/a.jpg'));
   assert.ok(html.includes('class="plate"'));
 });
+
+test('titles in both languages fit the sheet width', async () => {
+  const { chromium } = await import('playwright');
+  const titles = ['Wishlist', '\u0412\u0438\u0448\u043b\u0438\u0441\u0442', '\u041c\u043e\u0439 \u0432\u0438\u0448\u043b\u0438\u0441\u0442', '\u041c\u043e\u0439 \u0414\u0420 2026', '\u0416\u0416\u0416\u0416\u0416\u0416\u0416\u0416\u0416\u0416\u0416\u0416', 'WWWWWWWWWWWW', 'Birthday wishlist 2026', '\u0425\u043e\u0447\u0443 \u043d\u0430 \u043d\u043e\u0432\u044b\u0439 \u0433\u043e\u0434 \u0438 \u043d\u0430 \u0434\u0435\u043d\u044c \u0440\u043e\u0436\u0434\u0435\u043d\u0438\u044f', '\u00dcn\u00efc\u00f6d\u00e9 \u00e7\u00e0f\u00e9'];
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 800, height: 1400 } });
+    for (const title of titles) {
+      await page.setContent(render({ ...wishlist(1), title }, { theme, strings }));
+      await page.evaluate((t) => document.fonts.load('800 100px Unbounded', t.toUpperCase()), title);
+      const { text, card } = await page.evaluate(() => {
+        const h1 = document.querySelector('.word');
+        const range = document.createRange();
+        range.selectNodeContents(h1);
+        return { text: range.getBoundingClientRect().width, card: h1.parentElement.getBoundingClientRect().width };
+      });
+      assert.ok(text <= card * 0.95, `"${title}": ${Math.round(text)} px of ${Math.round(card)} px`);
+    }
+  } finally {
+    await browser.close();
+  }
+});

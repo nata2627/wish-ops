@@ -114,9 +114,12 @@ function renderPiece(item, slot, ctx) {
   return `<div class="piece" data-id="${escapeHtml(item.id)}" style="${style}">${body}</div>`;
 }
 
-function titleSize(title, config) {
-  const { max_size: max, chars_at_max: chars } = config.title;
-  return round(Math.min(max, (max * chars) / Math.max(title.length, 1)));
+// widths: em per uppercase letter in the title font, measured by scripts/measure-title.mjs.
+// An unknown letter counts as the widest one, so a title may come out small but never wider than the sheet.
+export function titleSize(title, config) {
+  const { max_size: max, max_width: width, widths, fallback } = config.title;
+  const em = [...title.toUpperCase()].reduce((sum, ch) => sum + (widths[ch] ?? fallback), 0);
+  return round(Math.min(max, width / Math.max(em, 0.1)));
 }
 
 export function render(wishlist, { theme, strings, layout, images = {} }) {

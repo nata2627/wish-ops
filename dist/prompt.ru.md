@@ -99,7 +99,7 @@ The poster goes to friends who will try to buy from it. A wrong price or a dead 
 ### Price
 
 - A price comes from one of four sources, recorded in `price_source`:
-  - `markup`: schema.org `Offer` (JSON-LD or microdata), OpenGraph `product:price`, Shopify `/products/<handle>.json`;
+  - `markup`: schema.org `Offer` (JSON-LD or microdata), OpenGraph `product:price`, Shopify `/products/<handle>.json`, the card data a marketplace page loads for itself (Wildberries);
   - `page_text`: the price is visible on the item page but not in markup;
   - `post`: a Telegram or social media post by the seller;
   - `manual`: the user told you the price.
@@ -109,9 +109,9 @@ The poster goes to friends who will try to buy from it. A wrong price or a dead 
 - Several sizes or variants with different prices: if the user chose a variant, take its price. If not, use `price_min` and `price_max` and say it is a range.
 - Currency is what the page shows (ISO code: `RUB`, `EUR`, `USD`, `GBP`). Do not convert. If asked for a total in one currency, say the rate and its date in the chat, not on the poster.
 - A discount price counts only if the page shows it as the current price. If it ends on a date you can see, mention the date.
-- `price` is what anyone pays without the store's own bank card or wallet. Marketplaces print the card price in big digits (Ozon Card, WB Wallet, Yandex Pay): friends may not have that card. Always put the card price in `note` when the page or the extractor shows one ("882 RUB with Ozon Card"), so friends see both. The extractor already returns the price without the card and the card price as `card_price` for Ozon and Yandex Market; on Wildberries read the page and take the price without the wallet.
+- `price` is what anyone pays without the store's own bank card or wallet. Marketplaces print the card price in big digits (Ozon Card, WB Wallet, Yandex Pay): friends may not have that card. Always put the card price in `note` when the page or the extractor shows one ("882 RUB with Ozon Card"), so friends see both. The extractor already returns the price without the card for Ozon, Yandex Market and Wildberries, and the card price as `card_price` where the page has one (the WB Wallet price is only on the page itself).
 - A listing with several variants may show the cheapest variant's price on the search page and the tile. Take the price of the variant the user chose, from the item page.
-- A size list is not stock. When the user names a size, check on the item page that this size can be bought (not greyed out, not "notify me") before showing the option as in stock.
+- A size list is not stock. When the user names a size, check that this size can be bought before showing the option as in stock: for Wildberries the extractor returns `sizes` with `in_stock`; elsewhere look on the item page (not greyed out, not "notify me").
 
 ### Store, link, availability
 
@@ -164,7 +164,7 @@ These lists are starting points, not limits. Search the web for the item first, 
 
 ### Known behavior
 
-- Price labels on Russian marketplaces (checked November 2026). Ozon: the big number is the Ozon Card price, the price without the card is next to it. Wildberries: the tile and the big number are with WB Wallet, a few percent below the price without it. Yandex Market: the big green number is the Yandex Pay card price; its schema.org markup also carries the Pay price, the extractor corrects it. Prices and delivery depend on the region the store guesses from the IP address; without login, personal discounts are not visible.
+- Price labels on Russian marketplaces (checked November 2026). Ozon: the big number is the Ozon Card price, the price without the card is next to it. Wildberries: the tile and the big number are with WB Wallet, a few percent below the price without it; item pages have no price markup, the extractor reads the card data the page loads (price without the wallet, stock per size). Yandex Market: the big green number is the Yandex Pay card price; its schema.org markup also carries the Pay price, the extractor corrects it. Prices and delivery depend on the region the store guesses from the IP address; without login, personal discounts are not visible.
 
 - Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as described in the instructions above.
 - Some shops are closed for some countries: IKEA, DWR and Finnish Design Shop were from Russia in November 2026. Etsy once redirected to its sanctions page and opened normally on later tries, so try a closed-looking shop again once before giving up. Report a closed shop as not checked, with the reason.

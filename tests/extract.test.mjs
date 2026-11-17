@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
+import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, fromWildberries, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
 
 const PAGES = new URL('./fixtures/pages/', import.meta.url);
 const INDEX = JSON.parse(readFileSync(new URL('index.json', PAGES), 'utf8'));
@@ -160,4 +160,20 @@ test('check pages are found by title, address and short text, not by words in a 
   const review = `<p>${'Great mug. '.repeat(400)}</p><p>${noConnection}</p>`;
   assert.equal(detectBlock(`<title>Mug</title>${review}`), null);
   assert.equal(detectBlock('<title>Mug</title><p>Captcha-free checkout</p>', { url: 'https://shop.example/product/punisher-mug' }), null);
+});
+
+test('Wildberries card data: price without the wallet, stock per size', () => {
+  const card = JSON.parse(readFileSync(new URL('wb-card-detail.json', PAGES), 'utf8'));
+  assert.deepEqual(fromWildberries(card, 249949761), { store: 'Wildberries', seller: 'Arti&Ecopottery', availability: 'in stock', price: 1450, currency: 'RUB' });
+  assert.equal(fromWildberries(card, 1), null);
+
+  const size = (name, kopecks, qty) => ({ origName: name, price: { basic: 900000, product: kopecks }, stocks: qty ? [{ qty }] : [] });
+  const sweater = { products: [{ id: 7, sizes: [size('S', 500000, 2), size('M', 520000, 0), size('L', 540000, 1)] }] };
+  const result = fromWildberries(sweater, 7);
+  assert.deepEqual([result.price, result.price_min, result.price_max], [null, 5000, 5400]);
+  assert.deepEqual(result.sizes.map((s) => [s.name, s.in_stock]), [['S', true], ['M', false], ['L', true]]);
+
+  const soldOut = fromWildberries({ products: [{ id: 8, sizes: [size('M', 500000, 0)] }] }, 8);
+  assert.deepEqual([soldOut.availability, soldOut.price], ['out of stock', null]);
+  assert.match(soldOut.reason, /sold out/);
 });

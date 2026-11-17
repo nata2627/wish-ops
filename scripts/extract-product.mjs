@@ -5,8 +5,9 @@
 // person time to pass a captcha in the browser window (see read-page.mjs).
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { extractProduct } from '../src/extract.mjs';
-import { fetchPage } from '../src/sources/browser.mjs';
+import { extractProduct, fromWildberries, today } from '../src/extract.mjs';
+import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser } from '../src/sources/browser.mjs';
+import { pace } from '../src/sources/pace.mjs';
 
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -30,6 +31,17 @@ async function shopifyJson(url) {
   }
 }
 
+const WB_ITEM = /^https?:\/\/(?:www\.)?wildberries\.ru\/catalog\/(\d+)\/detail\.aspx/;
+const WB_CARD = /\/__internal\/u-card\/cards\/v\d+\/detail\?/;
+
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 const { positionals: [url], values } = parseArgs({ allowPositionals: true, options: { html: { type: 'string' }, wait: { type: 'string' } } });
 if (!url) {
   console.error('Usage: node scripts/extract-product.mjs <url> [--wait seconds] [--html saved.html]');
@@ -40,8 +52,13 @@ let result;
 if (values.html) {
   result = extractProduct(await readFile(values.html, 'utf8'), url);
 } else {
-  const browser = values.wait ? { waitForPersonMs: Number(values.wait) * 1000 } : {};
-  const page = await fetchPage(url, { browser, log: (line) => console.error(line) });
+  const log = (line) => console.error(line);
+  const waitForPersonMs = values.wait ? Number(values.wait) * 1000 : AUTO_WAIT_MS;
+  const wb = url.match(WB_ITEM);
+  // A Wildberries page is useful only in the browser, where it loads its card data.
+  const page = wb
+    ? await pace(url).then(() => openInBrowser(url, { waitForPersonMs, collect: WB_CARD, settleMs: 10000, onCheck: (reason) => log(checkMessage(reason, waitForPersonMs)) }))
+    : await fetchPage(url, { browser: { waitForPersonMs }, log });
   if (!page.ok) {
     result = { ok: false, url, via: page.via, ...(page.needs_person ? { needs_person: true } : {}), reason: page.reason };
   } else {
@@ -49,6 +66,11 @@ if (values.html) {
     if (result.ok && result.price === null && !result.price_min) {
       const shopify = await shopifyJson(page.url);
       if (shopify) result = extractProduct(page.html, page.url, { shopify });
+    }
+    const card = wb && page.responses.map((r) => parseJson(r.body)).map((data) => fromWildberries(data, Number(wb[1]))).find(Boolean);
+    if (card) {
+      delete result.reason;
+      Object.assign(result, card, card.price === null && !card.price_min ? {} : { price_source: 'markup', checked_at: today() });
     }
     result.via = page.via;
   }

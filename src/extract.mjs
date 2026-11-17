@@ -238,6 +238,29 @@ function telegramPost(html, url) {
   return { ...result, ...fields, price_source: 'post' };
 }
 
+// Wildberries item pages carry no price markup; the page loads its card from
+// /__internal/u-card/cards/v4/detail. Prices there are in kopecks and without WB Wallet;
+// stocks are per size, so a size list can be told apart from sizes in stock.
+export function fromWildberries(data, nm) {
+  const product = (data?.products ?? data?.data?.products ?? []).find((p) => p.id === nm);
+  if (!product) return null;
+  const sizes = (product.sizes ?? []).map((s) => ({
+    name: s.origName && s.origName !== '0' ? s.origName : s.name || null,
+    price: Number.isFinite(s.price?.product) ? s.price.product / 100 : null,
+    in_stock: (s.stocks ?? []).some((stock) => stock.qty > 0),
+  }));
+  const inStock = sizes.filter((s) => s.in_stock);
+  const result = {
+    store: 'Wildberries',
+    ...(product.supplier ? { seller: product.supplier } : {}),
+    availability: inStock.length ? 'in stock' : 'out of stock',
+    ...(sizes.some((s) => s.name) ? { sizes } : {}),
+  };
+  const prices = priceFields(inStock.map((s) => s.price), 'RUB');
+  if (!prices) return { ...result, price: null, reason: 'sold out on Wildberries, no price shown' };
+  return { ...result, ...prices };
+}
+
 export function fromShopifyJson(data) {
   const product = data?.product;
   if (!product) return null;
@@ -269,7 +292,7 @@ export function cleanUrl(link) {
   return url.href;
 }
 
-const today = () => {
+export const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };

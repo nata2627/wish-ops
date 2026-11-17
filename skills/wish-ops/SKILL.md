@@ -76,7 +76,7 @@ When every wish is `chosen` or `skipped`:
    A validation error names the field and what was expected: fix the JSON, never the check.
 4. Tell the user where the HTML is and ask if anything should change: order, names, notes, a different photo.
 
-The layout follows the number of items (grids for 6, 9, 12, 16; more than 16 continue on a second sheet). `--layout 6|9|12|16` forces a grid. `--cutout` removes photo backgrounds if the optional rembg part is installed; if it is not, the command prints how to install it. Offer it once, do not insist.
+The layout follows the number of items (grids for 2, 4, 6, 9, 12, 16; more than 16 continue on a second sheet). `--layout 2|4|6|9|12|16` forces a grid. `--cutout` removes photo backgrounds if the optional rembg part is installed; if it is not, the command prints how to install it. Offer it once, do not insist.
 
 ## export: PDF and link for friends
 

@@ -8,7 +8,7 @@ import { encodeShare } from '../src/share.mjs';
 const LOCAL_PAGE = 'http://127.0.0.1:8080/web/';
 
 const USAGE = `Usage:
-  wish-ops build <wishlist.json> [--out dir] [--layout 6|9|12|16] [--cutout [--model u2net|u2netp]] [--no-pdf]
+  wish-ops build <wishlist.json> [--out dir] [--layout 2|4|6|9|12|16] [--cutout [--model u2net|u2netp]] [--no-pdf]
   wish-ops validate <wishlist.json>
   wish-ops share <wishlist.json> [--base page-url]`;
 

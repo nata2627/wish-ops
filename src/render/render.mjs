@@ -38,20 +38,27 @@ export function paginate(items, config, layout) {
 
 const round = (n) => Math.round(n * 100) / 100;
 
-export function slotsFor(grid, config) {
+// count: items on this sheet. A short last row is centered, and unused rows are split
+// above and below, so a short list does not leave the bottom of the sheet empty.
+export function slotsFor(grid, config, count = Infinity) {
   const { cols, rows, image_w: imageW, image_h: imageH, text, stagger = 0 } = config.grids[grid];
   const { top, bottom, left, right } = config.area;
   const cw = (right - left) / cols;
   const ch = (bottom - top) / rows;
+  const filled = Math.min(count, cols * rows);
+  const usedRows = Math.ceil(filled / cols);
+  const shiftY = ((rows - usedRows) * ch) / 2;
   const slots = [];
   for (let row = 0; row < rows; row++) {
+    const inRow = Math.min(cols, Math.max(0, filled - row * cols));
+    const shiftX = inRow && inRow < cols ? ((cols - inRow) * cw) / 2 : 0;
     for (let col = 0; col < cols; col++) {
       const [dx, dy, r, ws] = config.jitter[slots.length % config.jitter.length];
       const w = cw * imageW * ws;
       slots.push({
-        x: round(left + col * cw + (cw - w) / 2 + dx),
+        x: round(left + shiftX + col * cw + (cw - w) / 2 + dx),
         // Alternate columns move up and down so the grid reads as a collage.
-        y: round(top + row * ch + dy + (col % 2 ? 1 : -1) * stagger * ch / 2),
+        y: round(top + shiftY + row * ch + dy + (col % 2 ? 1 : -1) * stagger * ch / 2),
         w: round(w),
         h: round(ch * imageH),
         r,
@@ -130,7 +137,7 @@ export function render(wishlist, { theme, strings, layout, images = {} }) {
   const ctx = { wishlist, strings, images };
 
   const sheets = pages.map((page, index) => {
-    const slots = slotsFor(page.grid, config);
+    const slots = slotsFor(page.grid, config, page.items.length);
     const stars = (config.stars[page.grid] ?? [])
       .map(([x, y, s, r]) => `<span class="star" aria-hidden="true" style="--x:${x};--y:${y};--s:${s};--r:${r}deg">✦</span>`)
       .join('');

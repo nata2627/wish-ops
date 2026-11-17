@@ -15,7 +15,7 @@ const wishlist = (count, extra = {}) => ({
   items: Array.from({ length: count }, (_, i) => ({ id: `item-${i}`, name: `Item ${i}`, ...extra })),
 });
 
-for (const [count, grid] of [[1, 6], [6, 6], [7, 9], [9, 9], [10, 12], [12, 12], [13, 16], [16, 16]]) {
+for (const [count, grid] of [[1, 2], [2, 2], [3, 4], [4, 4], [5, 6], [6, 6], [7, 9], [9, 9], [10, 12], [12, 12], [13, 16], [16, 16]]) {
   test(`${count} items use the ${grid} grid`, () => {
     assert.equal(pickGrid(count, theme.config), grid);
   });
@@ -23,7 +23,7 @@ for (const [count, grid] of [[1, 6], [6, 6], [7, 9], [9, 9], [10, 12], [12, 12],
 
 test('17 items go to two pages, the 17th alone on the second', () => {
   const pages = paginate(wishlist(17).items, theme.config);
-  assert.deepEqual(pages.map((p) => [p.grid, p.items.length]), [[16, 16], [6, 1]]);
+  assert.deepEqual(pages.map((p) => [p.grid, p.items.length]), [[16, 16], [2, 1]]);
   assert.equal(pages[1].items[0].id, 'item-16');
   const html = render(wishlist(17), { theme, strings });
   assert.equal(html.match(/class="card"/g).length, 2);

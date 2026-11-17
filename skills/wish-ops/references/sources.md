@@ -28,7 +28,7 @@ These lists are starting points, not limits. Search the web for the item first, 
 
 ## Known behavior
 
-- Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as SKILL.md says.
+- Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as described in SKILL.md.
 - Some shops are closed for some countries: IKEA and Etsy were in November 2026 from the network used for testing. Report as not checked for that reason.
 - A captcha can appear even in a browser. The user solves it in the open window or the store stays not checked.
 - Telegram `t.me/s/<channel>` works only for public channels. Private channels and chats cannot be read: ask the user to paste the post text.

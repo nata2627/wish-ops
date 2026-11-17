@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { cleanUrl, extractProduct, fromShopifyJson, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
+import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
 
 const PAGES = new URL('./fixtures/pages/', import.meta.url);
 const INDEX = JSON.parse(readFileSync(new URL('index.json', PAGES), 'utf8'));
@@ -125,4 +125,8 @@ test('a shop closed for the country is a denial, not a page', () => {
   const result = extractProduct(html, 'https://www.etsy.com/listing/1');
   assert.equal(result.ok, false);
   assert.match(result.reason, /denied access/);
+});
+
+test('Yandex captcha title is a check page', () => {
+  assert.equal(detectBlock('<title>\u0412\u044b \u043d\u0435 \u0440\u043e\u0431\u043e\u0442?</title>').kind, 'check');
 });

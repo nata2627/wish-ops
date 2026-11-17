@@ -29,6 +29,8 @@ before(async () => {
     if (req.url === '/stuck') return send(200, CHECK);
     if (req.url === '/challenge') return req.headers.cookie?.includes('passed=1') ? send(200, PRODUCT) : send(498, `<title>...</title>${PASSABLE.slice(CHECK.length)}`);
     if (req.url === '/loop') return res.writeHead(302, { location: isBrowser ? '/open' : '/loop' }).end();
+    // Node's fetch sends sec-fetch-mode: cors, curl sends none: stands in for a shop that checks fetch but not curl.
+    if (req.url === '/curl-ok') return req.headers['sec-fetch-mode'] === 'cors' ? send(200, CHECK) : send(200, PRODUCT);
     if (req.url === '/denied') return send(403, '<title>Access denied</title><p>Not available in your country</p>');
     return send(404, 'missing');
   });
@@ -51,6 +53,12 @@ test('403 to a program opens the page in a browser', async () => {
   assert.deepEqual([page.ok, page.via, page.status], [true, 'chromium', 200]);
   assert.match(page.html, /og:price:amount/);
   assert.match(lines[0], /HTTP 403, opening a browser window/);
+});
+
+test('check page for fetch is retried with curl before a browser', async () => {
+  const page = await fetchPage(`${base}/curl-ok`, { browser });
+  assert.deepEqual([page.ok, page.via], [true, 'curl']);
+  assert.match(page.html, /og:price:amount/);
 });
 
 test('empty answer opens the page in a browser', async () => {

@@ -9,7 +9,7 @@ const squeeze = (text) => text.split('\n').map((line) => line.replace(/[ \t ]+/
 export function readPage(html, url, { maxText = 20000, maxLinks = 150 } = {}) {
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1>/gi, '');
+    .replace(/<(script|style|noscript|noframes|svg|template)\b[\s\S]*?<\/\1>/gi, '');
   const title = squeeze(decodeEntities(body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, '') ?? ''));
   const text = squeeze(decodeEntities(body.replace(/<head\b[\s\S]*?<\/head>/i, '').replace(BLOCKS, '\n').replace(/<[^>]+>/g, ' ')));
   // A product tile often has several links to one item (photo, badge, name, price): their labels are joined.

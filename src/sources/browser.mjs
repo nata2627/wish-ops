@@ -27,6 +27,28 @@ async function plainFetch(url, timeoutMs) {
   }
 }
 
+// Some shops show a check page to Node's fetch but not to curl (Yandex Market, 17.11:
+// curl got the item page twice, fetch and a fresh Chrome profile got the captcha).
+// curl is a second plain client, tried before a browser window; nothing is disguised.
+function curlFetch(url, timeoutMs) {
+  return new Promise((resolve) => {
+    const args = ['-sL', '--compressed', '--max-redirs', '20', '--max-time', String(Math.ceil(timeoutMs / 1000)),
+      '-A', USER_AGENT, '-H', 'accept-language: en,ru;q=0.8', '-H', 'accept: text/html,application/xhtml+xml',
+      '-w', '\n%{http_code} %{url_effective}', url];
+    const chunks = [];
+    const proc = spawn('curl', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    proc.stdout.on('data', (chunk) => chunks.push(chunk));
+    proc.once('error', (err) => resolve({ status: 0, html: '', url, error: err.code }));
+    proc.once('close', (code) => {
+      const out = Buffer.concat(chunks).toString('utf8');
+      const cut = out.lastIndexOf('\n');
+      const [status, finalUrl] = out.slice(cut + 1).split(' ');
+      if (code !== 0) return resolve({ status: 0, html: '', url, error: `curl exit ${code}` });
+      resolve({ status: Number(status), html: out.slice(0, cut), url: finalUrl || url });
+    });
+  });
+}
+
 // A missing domain will not open in a browser either; a redirect loop or a reset connection may.
 const needsBrowser = (page) => RETRY_STATUSES.has(page.status)
   || (page.status === 0 && page.error !== 'ENOTFOUND')
@@ -115,10 +137,12 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
       onCheck(block?.reason ?? `the store answered HTTP ${status}, maybe with a check`);
       const until = Date.now() + waitForPersonMs;
       while (waiting() && Date.now() < until) {
-        await page.waitForTimeout(1000);
+        if (page.isClosed()) return { ok: false, html, status, via, url, reason: 'the browser window was closed before the page opened' };
+        await page.waitForTimeout(1000).catch(() => {});
         html = await page.content().catch(() => html);
         block = detectBlock(html);
       }
+      if (page.isClosed()) return { ok: false, html, status, via, url, reason: 'the browser window was closed before the page opened' };
       await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
       html = await page.content();
       block = detectBlock(html);
@@ -137,11 +161,15 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
   }
 }
 
-export async function fetchPage(url, { timeoutMs = 20000, browser = {}, log = () => {} } = {}) {
+export async function fetchPage(url, { timeoutMs = 20000, browser = {}, curl = true, log = () => {} } = {}) {
   const plain = await plainFetch(url, timeoutMs);
   if (!needsBrowser(plain)) {
     if (plain.status !== 200) return { ok: false, html: plain.html, status: plain.status, via: 'fetch', url: plain.url, reason: plain.error ?? `HTTP ${plain.status}` };
     return { ok: true, html: plain.html, status: 200, via: 'fetch', url: plain.url };
+  }
+  if (curl) {
+    const second = await curlFetch(url, timeoutMs);
+    if (second.status === 200 && !needsBrowser(second)) return { ok: true, html: second.html, status: 200, via: 'curl', url: second.url };
   }
   const got = plain.status === 200 ? 'a check page' : plain.status ? `HTTP ${plain.status}` : plain.error;
   log(`${url}: plain request got ${got}, opening a browser window`);

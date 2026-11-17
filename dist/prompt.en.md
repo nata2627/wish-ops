@@ -163,7 +163,9 @@ These lists are starting points, not limits. Search the web for the item first, 
 
 - Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as described in the instructions above.
 - Some shops are closed for some countries: IKEA and Etsy were in November 2026 from the network used for testing. Report as not checked for that reason.
-- A captcha can appear even in a browser. The user solves it in the open window or the store stays not checked.
+- Yandex Market showed a captcha to Node's fetch and to a fresh Chrome profile but not to curl (November 2026). The extractor and the reader try curl before opening a window, so item pages there usually open without a captcha.
+- A captcha can still appear in the browser. The user solves it in the open window or the store stays not checked. The Chrome profile keeps the cookies, so after one solved captcha the same shop usually opens without it for a while.
+- Cloudflare "Access denied" (DWR, Finnish Design Shop from Russia in November 2026) is a block for the country, not a captcha: waiting does not help, report the store as not checked.
 - Telegram `t.me/s/<channel>` works only for public channels. Private channels and chats cannot be read: ask the user to paste the post text.
 - Vinted, Avito and other secondhand listings are often sold within days. Mention this when the user picks one.
 

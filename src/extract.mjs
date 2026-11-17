@@ -166,7 +166,7 @@ function fromOpenGraph(meta) {
 }
 
 // A check page can be passed by a person in the browser window; a denial cannot.
-const CHECK_TITLES = /not a robot|captcha|are you (a )?human|just a moment|verify you are|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
+const CHECK_TITLES = /not a robot|\u043d\u0435 \u0440\u043e\u0431\u043e\u0442|captcha|are you (a )?human|just a moment|verify you are|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
 const DENIED_TITLES = /access denied|attention required|forbidden|sanctions policy|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d/i;
 
 export function detectBlock(html) {

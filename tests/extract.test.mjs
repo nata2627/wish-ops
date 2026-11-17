@@ -114,7 +114,7 @@ test('CLI reads a saved page without going online', () => {
   const run = spawnSync(process.execPath, [cli, INDEX['marketplace-yandex-market'].url, '--html', file], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   const result = JSON.parse(run.stdout);
-  assert.equal(result.price, 435);
+  assert.equal(result.price, 444);
   const blocked = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', new URL('captcha-yandex-market.html', PAGES).pathname], { encoding: 'utf8' });
   assert.equal(blocked.status, 1);
   assert.equal(JSON.parse(blocked.stdout).ok, false);
@@ -129,4 +129,35 @@ test('a shop closed for the country is a denial, not a page', () => {
 
 test('Yandex captcha title is a check page', () => {
   assert.equal(detectBlock('<title>\u0412\u044b \u043d\u0435 \u0440\u043e\u0431\u043e\u0442?</title>').kind, 'check');
+});
+
+test('marketplace card prices stay out of the price', () => {
+  const yandex = extract('marketplace-yandex-market');
+  assert.deepEqual([yandex.price, yandex.card_price], [444, { amount: 435, card: 'Yandex Pay', currency: 'RUB' }]);
+
+  const offer = (price) => `<script type="application/ld+json">{"@type":"Product","name":"Mug","offers":{"@type":"Offer","price":"${price}","priceCurrency":"RUB"}}</script>`;
+  const ozonState = '<div data-state="{&quot;isAvailable&quot;:true,&quot;cardPrice&quot;:&quot;2\u2009329 \u20bd&quot;,&quot;price&quot;:&quot;2\u2009587 \u20bd&quot;}"></div>';
+  for (const price of [2587, 2329]) {
+    const ozon = extractProduct(offer(price) + ozonState, 'https://www.ozon.ru/product/mug-1/');
+    assert.deepEqual([ozon.price, ozon.card_price], [2587, { amount: 2329, card: 'Ozon Card', currency: 'RUB' }]);
+  }
+
+  const payOnly = '"mainPrice":{"price":{"value":490,"currency":"RUR"},"type":"extraDiscount","subtype":"ya-card"},"oldPrices":[]';
+  const onlyCard = extractProduct(offer(490) + `<script>${payOnly}</script>`, 'https://market.yandex.ru/card/x/1');
+  assert.equal(onlyCard.price, null);
+  assert.match(onlyCard.reason, /only the price with the Yandex Pay card/);
+});
+
+test('check pages are found by title, address and short text, not by words in a long page', () => {
+  const noConnection = '\u041f\u043e\u0445\u043e\u0436\u0435, \u043d\u0435\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f';
+  const restricted = '\u0414\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d: \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0430 \u0441 IP';
+  assert.equal(detectBlock('<title>Shop</title>', { url: 'https://market.yandex.ru/showcaptcha?retpath=x' }).kind, 'check');
+  assert.equal(detectBlock('<title>x</title>', { url: 'https://aliexpress.ru/_____tmd_____/punish?x5' }).kind, 'check');
+  assert.equal(detectBlock(`<title>Ozon</title><p>${noConnection}</p>`).kind, 'check');
+  assert.equal(detectBlock(`<title>${restricted}</title>`).kind, 'check');
+  assert.equal(detectBlock('<title>Antibot Challenge Page</title>').kind, 'check');
+  assert.equal(detectBlock('<title>Attention Required! | Cloudflare</title>').kind, 'denied');
+  const review = `<p>${'Great mug. '.repeat(400)}</p><p>${noConnection}</p>`;
+  assert.equal(detectBlock(`<title>Mug</title>${review}`), null);
+  assert.equal(detectBlock('<title>Mug</title><p>Captcha-free checkout</p>', { url: 'https://shop.example/product/punisher-mug' }), null);
 });

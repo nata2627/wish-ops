@@ -166,13 +166,25 @@ function fromOpenGraph(meta) {
 }
 
 // A check page can be passed by a person in the browser window; a denial cannot.
-const CHECK_TITLES = /not a robot|\u043d\u0435 \u0440\u043e\u0431\u043e\u0442|captcha|are you (a )?human|just a moment|verify you are|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e/i;
-const DENIED_TITLES = /access denied|attention required|forbidden|sanctions policy|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d/i;
+// Avito's "access restricted" title is a check: it let the page through after about 6 s.
+const CHECK_TITLES = /not a robot|\u043d\u0435 \u0440\u043e\u0431\u043e\u0442|captcha|are you (a )?human|just a moment|verify you are|antibot challenge|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d/i;
+const DENIED_TITLES = /access denied|attention required|forbidden|sanctions policy/i;
+// Yandex SmartCaptcha, Alibaba Baxia.
+const CHECK_URLS = /\/showcaptcha|_____tmd_____|\/punish\b/i;
+// Ozon's antibot, Avito's IP check, Yandex's request check. Only on short pages: a full
+// product page may quote any of these words in a review.
+const CHECK_TEXTS = /\u043f\u043e\u0445\u043e\u0436\u0435, \u043d\u0435\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f|\u043f\u0440\u043e\u0431\u043b\u0435\u043c\S* \u0441 IP|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e \u0437\u0430\u043f\u0440\u043e\u0441\u044b \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u043b\u0438 \u0432\u044b/i;
+const SHORT_PAGE = 3000;
 
-export function detectBlock(html) {
+// url: where the page ended up, when known; a captcha often lives at its own address.
+export function detectBlock(html, { url = '' } = {}) {
   const title = stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
   if (CHECK_TITLES.test(title)) return { kind: 'check', reason: `the store showed a check page ("${title}")` };
   if (DENIED_TITLES.test(title)) return { kind: 'denied', reason: `the store denied access ("${title}")` };
+  if (CHECK_URLS.test(url)) return { kind: 'check', reason: `the store sent the page to a check (${new URL(url).pathname})` };
+  const text = stripTags(html.replace(/<(script|style|noscript|noframes|template)\b[\s\S]*?<\/\1>/gi, ''));
+  const marker = text.length < SHORT_PAGE && text.match(CHECK_TEXTS);
+  if (marker) return { kind: 'check', reason: `the store showed a check page ("${marker[0]}")` };
   return null;
 }
 
@@ -262,9 +274,35 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+// Marketplaces print the price for their own bank card in big digits. Friends buying from the
+// poster may not have that card, so `price` is the price without it and the card price comes
+// back separately. Yandex Market puts the Pay price into its schema.org Offer (17.11: 490 with
+// Pay, 500 without); Ozon's Offer already has the price without the card.
+const YANDEX_PAY = /"mainPrice":\{"price":\{"value":([\d.]+),"currency":"\w+"\},"type":"[^"]*","subtype":"ya-card"\},"oldPrices":\[([^\]]*)\]/;
+const OZON_CARD = /"cardPrice":"([^"]+)","price":"([^"]+)"/;
+const amountIn = (text) => parseAmount(text.replace(/[^\d.,]/g, ''));
+
+function withoutCard(html, price) {
+  const pay = html.match(YANDEX_PAY);
+  if (pay && Number(pay[1]) === price) {
+    const regular = pay[2].match(/"value":([\d.]+),"currency":"\w+"\},"type":"regular"/);
+    if (!regular) return { price: null, reason: 'the page shows only the price with the Yandex Pay card' };
+    return { price: Number(regular[1]), card_price: { amount: price, card: 'Yandex Pay' } };
+  }
+  // Ozon keeps its widget state as JSON inside an HTML attribute.
+  const ozon = html.replace(/&quot;/g, '"').match(OZON_CARD);
+  if (ozon) {
+    const [card, plain] = [amountIn(ozon[1]), amountIn(ozon[2])];
+    if (card !== null && plain !== null && card < plain && (price === card || price === plain)) {
+      return { price: plain, card_price: { amount: card, card: 'Ozon Card' } };
+    }
+  }
+  return null;
+}
+
 // html: the page as fetched; url: where it came from; shopify: parsed /products/<handle>.json, if any.
 export function extractProduct(html, url, { checkedAt = today(), shopify = null } = {}) {
-  const block = detectBlock(html);
+  const block = detectBlock(html, { url });
   if (block) return { ok: false, url, reason: block.reason };
 
   const base = { ok: true, url: cleanUrl(url) };
@@ -295,5 +333,8 @@ export function extractProduct(html, url, { checkedAt = today(), shopify = null 
   if (!priced) return { ...result, price: null, reason: ld?.reason ?? 'no price in the page markup' };
   const fields = { price: priced.price, ...(priced.price_min !== undefined ? { price_min: priced.price_min, price_max: priced.price_max } : {}), currency: priced.currency };
   if (!fields.currency) return { ...result, price: null, reason: `the markup has the amount ${priced.price ?? `${priced.price_min}-${priced.price_max}`} but no currency` };
+  const card = fields.price !== undefined ? withoutCard(html, fields.price) : null;
+  if (card?.price === null) return { ...result, price: null, reason: card.reason };
+  if (card) Object.assign(fields, { price: card.price, card_price: { ...card.card_price, currency: fields.currency } });
   return { ...result, ...fields, price_source: 'markup', checked_at: checkedAt };
 }

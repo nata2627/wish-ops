@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { fetchPage, openInBrowser } from '../src/sources/browser.mjs';
+import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser } from '../src/sources/browser.mjs';
 
 // A browser navigating to a page sends `sec-fetch-mode: navigate`; Node's fetch does not.
 // The guarded routes use that to refuse programs the way some shops do.
@@ -71,7 +71,7 @@ test('check page waits for the person and continues once passed', async () => {
   const page = await fetchPage(`${base}/check`, { browser, log: (l) => lines.push(l) });
   assert.equal(page.ok, true, page.reason);
   assert.match(page.html, /og:price:amount/);
-  assert.ok(lines.some((l) => /Solve it in the open browser window/.test(l)));
+  assert.ok(lines.some((l) => /waiting up to 15 seconds/i.test(l)), lines.join('\n'));
 });
 
 test('anti-bot status without a telling title gets the same wait', async () => {
@@ -87,10 +87,18 @@ test('redirect loop for a program opens the page in a browser', async () => {
   assert.match(lines[0], /redirect count exceeded/);
 });
 
-test('check page that nobody passes ends with a reason', async () => {
-  const page = await fetchPage(`${base}/stuck`, { browser: { ...browser, waitForPersonMs: 1500 } });
+test('check page that nobody passes ends with needs_person', async () => {
+  const lines = [];
+  const page = await fetchPage(`${base}/stuck`, { browser: { ...browser, waitForPersonMs: 1500 }, log: (l) => lines.push(l) });
   assert.equal(page.ok, false);
-  assert.match(page.reason, /check page.*not passed in time/);
+  assert.equal(page.needs_person, true);
+  assert.match(page.reason, /check page.*not passed within 2 s/);
+  assert.ok(lines.some((l) => /pass by itself/.test(l)));
+});
+
+test('a longer wait asks the person to solve the check', () => {
+  assert.match(checkMessage('captcha', 180000), /Solve it in the open browser window; waiting up to 180 seconds/);
+  assert.match(checkMessage('captcha', AUTO_WAIT_MS), /pass by itself/);
 });
 
 test('denied page is reported without waiting', async () => {

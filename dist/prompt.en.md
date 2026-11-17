@@ -38,8 +38,8 @@ For each wish:
    ```bash
    node "$WISH_OPS/scripts/extract-product.mjs" "<url>"
    ```
-   It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 4). Without the CLI, read the page yourself and follow the same rules.
-4. If a page refuses plain requests (403, 429, empty page, captcha), open it in a real browser: use a browser tool if you have one (Playwright MCP, Chrome DevTools MCP, Claude in Chrome), otherwise the extractor opens installed Chrome in a visible window. Do not start a browser with your own Playwright or Puppeteer script: a browser started that way tells sites it is automated, and shops like Ozon refuse it. The extractor and the reader start Chrome as a normal program and only connect to it. If a captcha appears, tell the user to solve it in that window and wait. Never try to solve or bypass a captcha yourself. A site closed for the user's country is reported as not checked, with the reason.
+   It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. `card_price` is the price with the store's own card: mention it in `note`, never as `price`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 4). Without the CLI, read the page yourself and follow the same rules.
+4. If a page refuses plain requests (403, 429, empty page, captcha), the extractor and the reader handle it: they try curl, then open installed Chrome in a visible window, started as a normal program. Without the CLI, use a browser tool that drives the user's own Chrome (Claude in Chrome) before Playwright MCP or Chrome DevTools MCP: a browser started by Playwright tells sites it is automated, and shops like Ozon refuse it. For the same reason never start a browser with your own Playwright or Puppeteer script. Most checks pass by themselves within 20 seconds. `needs_person: true` means a captcha is waiting: tell the user which store, go on with other stores, and when the user is ready run the same command with `--wait 180` and ask them to solve it in the window that opens. Never try to solve or bypass a captcha yourself. A site closed for the user's country ("Access denied", "Attention Required") is reported as not checked, with the reason.
 5. Show 2 to 4 options as a table, then ask which one to take:
 
 | # | Item | Price | Store | Condition, stock | Checked |
@@ -109,6 +109,8 @@ The poster goes to friends who will try to buy from it. A wrong price or a dead 
 - Several sizes or variants with different prices: if the user chose a variant, take its price. If not, use `price_min` and `price_max` and say it is a range.
 - Currency is what the page shows (ISO code: `RUB`, `EUR`, `USD`, `GBP`). Do not convert. If asked for a total in one currency, say the rate and its date in the chat, not on the poster.
 - A discount price counts only if the page shows it as the current price. If it ends on a date you can see, mention the date.
+- `price` is what anyone pays without the store's own bank card or wallet. Marketplaces print the card price in big digits (Ozon Card, WB Wallet, Yandex Pay): friends may not have that card. Put the card price in `note` ("882 RUB with Ozon Card"). The extractor already returns the price without the card and the card price as `card_price` for Ozon and Yandex Market; on Wildberries read the page and take the price without the wallet.
+- A listing with several variants may show the cheapest variant's price on the search page and the tile. Take the price of the variant the user chose, from the item page.
 
 ### Store, link, availability
 
@@ -160,6 +162,8 @@ These lists are starting points, not limits. Search the web for the item first, 
 **Anywhere.** The brand's own site, found by searching the brand name and the item.
 
 ### Known behavior
+
+- Price labels on Russian marketplaces (checked November 2026). Ozon: the big number is the Ozon Card price, the price without the card is next to it. Wildberries: the tile and the big number are with WB Wallet, a few percent below the price without it. Yandex Market: the big green number is the Yandex Pay card price; its schema.org markup also carries the Pay price, the extractor corrects it. Prices and delivery depend on the region the store guesses from the IP address; without login, personal discounts are not visible.
 
 - Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as described in the instructions above.
 - Some shops are closed for some countries: IKEA and Etsy were in November 2026 from the network used for testing. Report as not checked for that reason.

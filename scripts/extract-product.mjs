@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Prints what a store page says about an item, as JSON.
-// Usage: node scripts/extract-product.mjs <url> [--html saved.html]
-// With --html the page is read from the file and <url> is only its address.
+// Usage: node scripts/extract-product.mjs <url> [--wait seconds] [--html saved.html]
+// With --html the page is read from the file and <url> is only its address. --wait gives a
+// person time to pass a captcha in the browser window (see read-page.mjs).
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { extractProduct } from '../src/extract.mjs';
@@ -29,9 +30,9 @@ async function shopifyJson(url) {
   }
 }
 
-const { positionals: [url], values } = parseArgs({ allowPositionals: true, options: { html: { type: 'string' } } });
+const { positionals: [url], values } = parseArgs({ allowPositionals: true, options: { html: { type: 'string' }, wait: { type: 'string' } } });
 if (!url) {
-  console.error('Usage: node scripts/extract-product.mjs <url> [--html saved.html]');
+  console.error('Usage: node scripts/extract-product.mjs <url> [--wait seconds] [--html saved.html]');
   process.exit(2);
 }
 
@@ -39,9 +40,10 @@ let result;
 if (values.html) {
   result = extractProduct(await readFile(values.html, 'utf8'), url);
 } else {
-  const page = await fetchPage(url, { log: (line) => console.error(line) });
+  const browser = values.wait ? { waitForPersonMs: Number(values.wait) * 1000 } : {};
+  const page = await fetchPage(url, { browser, log: (line) => console.error(line) });
   if (!page.ok) {
-    result = { ok: false, url, via: page.via, reason: page.reason };
+    result = { ok: false, url, via: page.via, ...(page.needs_person ? { needs_person: true } : {}), reason: page.reason };
   } else {
     result = extractProduct(page.html, page.url);
     if (result.ok && result.price === null && !result.price_min) {

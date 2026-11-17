@@ -28,6 +28,8 @@ These lists are starting points, not limits. Search the web for the item first, 
 
 ## Known behavior
 
+- Price labels on Russian marketplaces (checked November 2026). Ozon: the big number is the Ozon Card price, the price without the card is next to it. Wildberries: the tile and the big number are with WB Wallet, a few percent below the price without it. Yandex Market: the big green number is the Yandex Pay card price; its schema.org markup also carries the Pay price, the extractor corrects it. Prices and delivery depend on the region the store guesses from the IP address; without login, personal discounts are not visible.
+
 - Large shops may refuse plain requests with 403 or a captcha page. ASOS did so in November 2026 and opened normally in a visible Chrome window. Open such pages in a real browser, as described in SKILL.md.
 - Some shops are closed for some countries: IKEA and Etsy were in November 2026 from the network used for testing. Report as not checked for that reason.
 - Yandex Market showed a captcha to Node's fetch and to a fresh Chrome profile but not to curl (November 2026). The extractor and the reader try curl before opening a window, so item pages there usually open without a captcha.

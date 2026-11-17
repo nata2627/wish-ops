@@ -3,7 +3,7 @@
 // visible window with its own profile. A captcha in that window is for the person
 // at the computer to solve: nothing here tries to solve or hide from it.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -52,7 +52,7 @@ function curlFetch(url, timeoutMs) {
 // A missing domain will not open in a browser either; a redirect loop or a reset connection may.
 const needsBrowser = (page) => RETRY_STATUSES.has(page.status)
   || (page.status === 0 && page.error !== 'ENOTFOUND')
-  || (page.status === 200 && (!page.html.trim() || detectBlock(page.html)));
+  || (page.status === 200 && (!page.html.trim() || detectBlock(page.html, { url: page.url })));
 
 const CHROME_PATHS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -83,6 +83,19 @@ async function waitForDebugger(port, timeoutMs) {
   throw new Error(`the browser did not start within ${timeoutMs / 1000} s`);
 }
 
+// Caches and downloaded components Chrome rebuilds by itself. Cookies, local storage and
+// IndexedDB stay, so shops still see a returning visitor; the profile shrank from 273 to
+// 28 MB on 17.11 and Ozon still opened.
+const PRUNE = [
+  'Default/Cache', 'Default/Code Cache', 'Default/GPUCache', 'Default/Service Worker/CacheStorage',
+  'GraphiteDawnCache', 'GPUPersistentCache', 'GrShaderCache', 'ShaderCache', 'BrowserMetrics',
+  'component_crx_cache', 'optimization_guide_model_store', 'OnDeviceHeadSuggestModel', 'WasmTtsEngine',
+];
+
+function pruneProfile(profileDir) {
+  for (const dir of PRUNE) rmSync(join(profileDir, dir), { recursive: true, force: true });
+}
+
 // Chrome is started as an ordinary program and Playwright only connects to it.
 // Launched by Playwright, Chrome gets the automation switch, tells every page
 // so (navigator.webdriver), and some shops answer that with 403 (Ozon did, 16.11).
@@ -91,7 +104,11 @@ async function startChrome(executable, { profileDir, headless }) {
   mkdirSync(profileDir, { recursive: true });
   // The profile keeps its cookies without the system keychain, so macOS does not ask for a password.
   const port = await freePort();
-  const args = [`--user-data-dir=${profileDir}`, `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--password-store=basic', ...(headless ? ['--headless=new'] : []), 'about:blank'];
+  // A window behind the terminal counts as hidden, and Chrome then slows its timers and
+  // rendering: lazy search results load late or not at all.
+  const args = [`--user-data-dir=${profileDir}`, `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--password-store=basic',
+    '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
+    ...(headless ? ['--headless=new'] : []), 'about:blank'];
   const proc = spawn(executable, args, { stdio: 'ignore' });
   try {
     await waitForDebugger(port, 15000);
@@ -99,9 +116,13 @@ async function startChrome(executable, { profileDir, headless }) {
     const context = browser.contexts()[0];
     const close = async () => {
       await browser.close().catch(() => {});
-      const exited = new Promise((resolve) => proc.once('exit', resolve));
-      proc.kill();
-      await exited;
+      // The person may have closed the window already; then there is no exit event to wait for.
+      if (proc.exitCode === null && proc.signalCode === null) {
+        const exited = new Promise((resolve) => proc.once('exit', resolve));
+        proc.kill();
+        await exited;
+      }
+      pruneProfile(profileDir);
     };
     return { context, close };
   } catch (err) {
@@ -117,7 +138,16 @@ async function launch({ profileDir, headless, chrome }) {
   return { context, close: () => context.close(), via: 'chromium' };
 }
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 180000, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, onCheck = () => {} } = {}) {
+// Anti-bot checks that pass by themselves do so within 5-15 s (WB took 7 s, 16.11). Past that
+// a person is needed: the caller gets needs_person and asks for a longer wait while someone
+// watches the window, instead of every blocked shop holding the run for minutes.
+export const AUTO_WAIT_MS = 20000;
+
+export const checkMessage = (reason, waitMs) => (waitMs > AUTO_WAIT_MS
+  ? `${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitMs / 1000)} seconds.`
+  : `${reason}. Waiting up to ${Math.round(waitMs / 1000)} seconds for it to pass by itself.`);
+
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, onCheck = () => {} } = {}) {
   const { context, close, via } = await launch({ profileDir, headless, chrome });
   try {
     const page = context.pages()[0] ?? await context.newPage();
@@ -129,7 +159,7 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
     await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
     let html = await page.content();
-    let block = detectBlock(html);
+    let block = detectBlock(html, { url: page.url() });
     // Anti-bot pages often have no telling title, only a 403 or 498 status and a script
     // or a captcha that reloads the page once passed. Those get the same wait.
     const waiting = () => block?.kind === 'check' || (RETRY_STATUSES.has(status) && block?.kind !== 'denied');
@@ -140,12 +170,12 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
         if (page.isClosed()) return { ok: false, html, status, via, url, reason: 'the browser window was closed before the page opened' };
         await page.waitForTimeout(1000).catch(() => {});
         html = await page.content().catch(() => html);
-        block = detectBlock(html);
+        block = detectBlock(html, { url: page.url() });
       }
       if (page.isClosed()) return { ok: false, html, status, via, url, reason: 'the browser window was closed before the page opened' };
       await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
       html = await page.content();
-      block = detectBlock(html);
+      block = detectBlock(html, { url: page.url() });
     }
     // Search pages fill their results with scripts after load; give them a quiet network.
     if (settleMs && !block) {
@@ -153,8 +183,11 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
       html = await page.content();
     }
     const result = { html, status, via, url: page.url() };
-    if (block) return { ok: false, ...result, reason: block.kind === 'check' ? `${block.reason}, not passed in time` : block.reason };
-    if (status >= 400) return { ok: false, ...result, reason: RETRY_STATUSES.has(status) ? `HTTP ${status}, the page did not open while waiting` : `HTTP ${status}` };
+    const waited = `${Math.round(waitForPersonMs / 1000)} s`;
+    if (block?.kind === 'check') return { ok: false, ...result, needs_person: true, reason: `${block.reason}, not passed within ${waited}` };
+    if (block) return { ok: false, ...result, reason: block.reason };
+    if (RETRY_STATUSES.has(status)) return { ok: false, ...result, needs_person: true, reason: `HTTP ${status}, the page did not open within ${waited}` };
+    if (status >= 400) return { ok: false, ...result, reason: `HTTP ${status}` };
     return { ok: true, ...result };
   } finally {
     await close();
@@ -173,10 +206,10 @@ export async function fetchPage(url, { timeoutMs = 20000, browser = {}, curl = t
   }
   const got = plain.status === 200 ? 'a check page' : plain.status ? `HTTP ${plain.status}` : plain.error;
   log(`${url}: plain request got ${got}, opening a browser window`);
-  const waitForPersonMs = browser.waitForPersonMs ?? 180000;
+  const waitForPersonMs = browser.waitForPersonMs ?? AUTO_WAIT_MS;
   return openInBrowser(url, {
     timeoutMs: Math.max(timeoutMs, 30000),
-    onCheck: (reason) => log(`${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitForPersonMs / 1000)} seconds.`),
+    onCheck: (reason) => log(checkMessage(reason, waitForPersonMs)),
     ...browser,
     waitForPersonMs,
   });

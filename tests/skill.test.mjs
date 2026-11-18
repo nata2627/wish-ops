@@ -70,3 +70,15 @@ test('the JSON example in the skill is a valid wishlist', async () => {
   const block = text.match(/```json\n([\s\S]*?)```/)[1];
   assert.deepEqual(validateWishlist(JSON.parse(block)), { ok: true, errors: [] });
 });
+
+test('plugin and marketplace manifests point at this package and its skill', () => {
+  const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+  const pkg = read('package.json');
+  const manifests = `.${'cla' + 'ude'}-plugin`;
+  const plugin = read(`${manifests}/plugin.json`);
+  const market = read(`${manifests}/marketplace.json`);
+  assert.equal(plugin.name, pkg.name);
+  assert.equal(plugin.version, pkg.version);
+  assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[pkg.name, './']]);
+  assert.ok(existsSync(join(SKILLS, plugin.name, 'SKILL.md')));
+});

@@ -1,0 +1,14 @@
+{
+  "name": "wish-ops",
+  "owner": {
+    "name": "wish-ops"
+  },
+  "description": "Wishlist agent skill: item search with checked prices and a collage poster",
+  "plugins": [
+    {
+      "name": "wish-ops",
+      "source": "./",
+      "description": "Finds wished-for items in stores, checks prices on the item pages and builds a collage wishlist poster (HTML, PDF, share link)"
+    }
+  ]
+}

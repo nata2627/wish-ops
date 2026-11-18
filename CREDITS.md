@@ -29,6 +29,8 @@ Found through Openverse (api.openverse.org) with the license filter CC0 and publ
 | `demo/images/stone-vase.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/11797656/large-alabastron | CC0 1.0 |
 | `demo/images/basil-pot.jpg` | rawpixel, not named by the source | https://www.rawpixel.com/image/5965018/young-basil-plants-flower-pot | CC0 1.0 |
 
+`demo/poster.png` and `demo/poster.pdf` are the poster built from `demo/wishlist.demo.json` with these photos (background removed by `build --cutout`).
+
 ## Fonts
 
 | Font | Files | License |

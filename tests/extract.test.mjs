@@ -177,3 +177,12 @@ test('Wildberries card data: price without the wallet, stock per size', () => {
   assert.deepEqual([soldOut.availability, soldOut.price], ['out of stock', null]);
   assert.match(soldOut.reason, /sold out/);
 });
+
+test('IKEA item page: price from the product JSON, only on ikea.com', () => {
+  const html = '<html><head><title>BILLY Bookcase - IKEA</title><meta property="og:image" content="https://www.ikea.com/de/de/images/billy.jpg"></head>'
+    + '<body><script>window.product={"itemNo":"40477340","currencyCode":"EUR","price":59.99,"minOrderQuantity":1}</script>'
+    + `<p>${'BILLY bookcase. '.repeat(250)}</p></body></html>`;
+  const ikea = extractProduct(html, 'https://www.ikea.com/de/de/p/billy-40477340/', { checkedAt: '2026-11-18' });
+  assert.deepEqual([ikea.price, ikea.currency, ikea.price_source], [59.99, 'EUR', 'markup']);
+  assert.equal(extractProduct(html, 'https://shop.example/p/billy/').price, null);
+});

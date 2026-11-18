@@ -274,6 +274,16 @@ export function fromShopifyJson(data) {
   };
 }
 
+// IKEA has no schema.org Product; its item page carries the product as JSON with the
+// currency right before the price (18.11, one such pair per page).
+const IKEA_PRICE = /"currencyCode":"([A-Z]{3})","price":([\d.]+)/;
+
+function fromIkea(html, url) {
+  if (!/(^|\.)ikea\.com$/.test(new URL(url).hostname)) return null;
+  const found = html.match(IKEA_PRICE);
+  return found ? { price: Number(found[2]), currency: found[1] } : null;
+}
+
 const absolute = (link, base) => {
   if (!link) return null;
   try {
@@ -340,7 +350,7 @@ export function extractProduct(html, url, { checkedAt = today(), shopify = null 
   const ld = fromJsonLd(jsonLdNodes(html));
   const shop = shopify ? fromShopifyJson(shopify) : null;
   const hasPrice = (s) => s && (s.price !== undefined || s.price_min !== undefined);
-  const priced = [ld, fromMicrodata(html, text), fromOpenGraph(meta), shop].find(hasPrice);
+  const priced = [ld, fromMicrodata(html, text), fromOpenGraph(meta), shop, fromIkea(html, url)].find(hasPrice);
 
   const name = ld?.name ?? meta['og:title'] ?? shop?.name ?? (stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') || null);
   const result = {

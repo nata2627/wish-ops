@@ -93,8 +93,20 @@ const PRUNE = [
   'component_crx_cache', 'optimization_guide_model_store', 'OnDeviceHeadSuggestModel', 'WasmTtsEngine',
 ];
 
-function pruneProfile(profileDir) {
-  for (const dir of PRUNE) rmSync(join(profileDir, dir), { recursive: true, force: true });
+// Chrome's helper processes outlive the main one by a moment and may still write to the
+// cache (EACCES "Directory not empty", 18.11). A cache left behind is pruned next time;
+// throwing here would hide the page's own result or error.
+async function pruneProfile(profileDir) {
+  for (const dir of PRUNE) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        rmSync(join(profileDir, dir), { recursive: true, force: true });
+        break;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
+  }
 }
 
 // Chrome is started as an ordinary program and Playwright only connects to it.
@@ -123,7 +135,7 @@ async function startChrome(executable, { profileDir, headless }) {
         proc.kill();
         await exited;
       }
-      pruneProfile(profileDir);
+      await pruneProfile(profileDir);
     };
     return { context, close };
   } catch (err) {
@@ -165,8 +177,13 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
         if (collect.test(r.url())) bodies.push(r.text().then((body) => ({ url: r.url(), body }), () => null));
       });
     }
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-    await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
+    // A script from a host that never answers holds DOMContentLoaded back for good, while the
+    // document itself has arrived (accounts.ikea.com outside the VPN, 18.11). Then read what is there.
+    const stalled = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs }).then(() => false, (err) => {
+      if (!status || err.name !== 'TimeoutError') throw err;
+      return true;
+    });
+    if (!stalled) await page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => {});
     let html = await page.content();
     let block = detectBlock(html, { url: page.url() });
     // Anti-bot pages often have no telling title, only a 403 or 498 status and a script

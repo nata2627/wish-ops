@@ -34,6 +34,7 @@ These lists are starting points, not limits. Search the web for the item first, 
 - Some shops are closed for some countries: IKEA, DWR and Finnish Design Shop were from Russia in November 2026. Etsy once redirected to its sanctions page and opened normally on later tries, so try a closed-looking shop again once before giving up. Report a closed shop as not checked, with the reason.
 - Yandex Market showed a captcha to Node's fetch and to a fresh Chrome profile but not to curl (November 2026). The extractor and the reader try curl before opening a window, so item pages there usually open without a captcha.
 - A captcha can still appear in the browser. The user solves it in the open window or the store stays not checked. The Chrome profile keeps the cookies, so after one solved captcha the same shop usually opens without it for a while.
+- IKEA item pages have no schema.org Product; the extractor reads the price from the product data in the page. Plain requests get Cloudflare 403, a real Chrome window opens the page (November 2026, from a country where IKEA is open).
 - Cloudflare "Access denied" (DWR, Finnish Design Shop from Russia in November 2026) is a block for the country, not a captcha: waiting does not help, report the store as not checked.
 - Telegram is read only in the full version. `t.me/s/<channel>` works only for public channels. Private channels and chats cannot be read: ask the user to paste the post text.
 - Vinted, Avito and other secondhand listings are often sold within days. Mention this when the user picks one.

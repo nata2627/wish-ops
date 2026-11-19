@@ -13,6 +13,12 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wg
 // per letter in Unbounded capitals, with room to spare for wide ones (checked in tests).
 const TITLE_RULE = '.word{font-size:calc(min(13, 80 / var(--n, 8)) * 1cqw);}';
 
+// Chats miscount letters (18 for a 24-letter title, 18.11) and give photo links that never
+// answer (no error, so no plate). Where scripts run, the page fixes both by itself;
+// LETTERS stays as the fallback for viewers without scripts.
+const PAGE_SCRIPT = "document.querySelectorAll('.word').forEach((w)=>w.style.setProperty('--n',[...w.textContent.trim()].length));"
+  + "setTimeout(()=>document.querySelectorAll('.frame img').forEach((i)=>{if(!i.complete||!i.naturalWidth)i.onerror();}),8000);";
+
 function minify(css) {
   return css
     .split('\n').filter((line) => !line.startsWith('@font-face')).join('\n')
@@ -70,6 +76,7 @@ STARS
 ITEMS
 <p class="foot">FOOTER</p>
 </main></div>
+<script>${PAGE_SCRIPT}</script>
 </body>
 </html>
 \`\`\`

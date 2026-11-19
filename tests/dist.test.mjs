@@ -1,37 +1,44 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { buildPrompt } from '../scripts/build-dist.mjs';
+import { buildPrompt, chatSkill } from '../scripts/build-dist.mjs';
 import { readZip } from '../src/zip.mjs';
 
 const DIST = new URL('../dist/', import.meta.url);
 const SKILL = new URL('../skills/wish-ops/', import.meta.url);
-const skillFiles = ['SKILL.md', ...readdirSync(new URL('references/', SKILL)).map((name) => `references/${name}`)];
-const source = (name) => readFileSync(new URL(name, SKILL));
 
 test('dist/ matches the skill folder', () => {
   const run = spawnSync(process.execPath, [new URL('../scripts/build-dist.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
 });
 
-test('skill zip holds one folder named like the skill', () => {
+test('skill zip holds one folder with the chat skill in a single SKILL.md', () => {
   const zip = readZip(readFileSync(new URL('wish-ops-skill.zip', DIST)));
-  assert.deepEqual([...zip.keys()].sort(), skillFiles.map((name) => `wish-ops/${name}`).sort());
-  for (const name of skillFiles) assert.ok(zip.get(`wish-ops/${name}`).equals(source(name)), name);
-  assert.match(zip.get('wish-ops/SKILL.md').toString(), /^---\nname: wish-ops\n/);
+  assert.deepEqual([...zip.keys()], ['wish-ops/SKILL.md']);
+  assert.equal(zip.get('wish-ops/SKILL.md').toString(), chatSkill());
 });
 
-test('plugin archive has plugin.json at the root and the skill under skills/', () => {
+test('plugin archive has plugin.json at the root and the chat skill under skills/', () => {
   const zip = readZip(readFileSync(new URL('wish-ops-plugin.zip', DIST)));
-  assert.deepEqual([...zip.keys()].sort(), ['plugin.json', ...skillFiles.map((name) => `skills/wish-ops/${name}`)].sort());
-  for (const name of skillFiles) assert.ok(zip.get(`skills/wish-ops/${name}`).equals(source(name)), name);
+  assert.deepEqual([...zip.keys()].sort(), ['plugin.json', 'skills/wish-ops/SKILL.md']);
+  assert.equal(zip.get('skills/wish-ops/SKILL.md').toString(), chatSkill());
   const manifest = JSON.parse(zip.get('plugin.json'));
   assert.match(manifest.name, /^[a-z0-9_-]{1,64}$/);
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.ok(manifest.description.length <= 1024);
   const ui = manifest.extensions['com.openai'].interface;
   for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.ok(ui[field], field);
+  assert.doesNotMatch(ui.longDescription, /JSON|you choose/i, 'the chat version answers with the poster at once');
+});
+
+test('chat skill: valid frontmatter, then the same text as the prompt', () => {
+  const skill = chatSkill();
+  const [, front, body] = skill.match(/^---\n([\s\S]*?)\n---\n\n([\s\S]*)$/);
+  const fields = Object.fromEntries(front.split('\n').map((line) => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 2)]));
+  assert.equal(fields.name, 'wish-ops');
+  assert.ok(JSON.parse(fields.description).length <= 1024);
+  assert.ok(buildPrompt().endsWith(body));
 });
 
 test('chat prompt is the chat version: self-contained, in English, with the poster template', () => {

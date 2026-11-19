@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Builds dist/ from skills/wish-ops: the skill zip for chat apps that take skills, the
-// plugin archive for apps that take Agent Plugins, and the chat prompts. Every file in dist/ is generated, so the skill
-// folder stays the only place where the instructions are written.
+// plugin archive for apps that take Agent Plugins, and the chat prompt. All three are the chat
+// version only. Every file in dist/ is generated, so the skill folder stays the only place
+// where the instructions are written.
 // Usage: node scripts/build-dist.mjs [--check]
 // It also writes skills/wish-ops/references/poster-template.md from the theme.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createZip } from '../src/zip.mjs';
 import { buildPosterTemplate } from '../src/render/chat-template.mjs';
 
@@ -21,14 +22,6 @@ const CHECKLIST = '## Before you send';
 // Generated from the theme, kept in the skill folder so the skill zip and the plugin carry it.
 const TEMPLATE = new URL('references/poster-template.md', SKILL_DIR);
 
-function skillFiles() {
-  const files = [{ name: 'SKILL.md', data: readFileSync(new URL('SKILL.md', SKILL_DIR)) }];
-  for (const name of readdirSync(new URL('references/', SKILL_DIR)).sort()) {
-    files.push({ name: `references/${name}`, data: readFileSync(new URL(`references/${name}`, SKILL_DIR)) });
-  }
-  return files;
-}
-
 const read = (path) => readFileSync(new URL(path, SKILL_DIR), 'utf8');
 
 const demote = (markdown) => markdown.replace(/^(#+) /gm, '#$1 ');
@@ -36,23 +29,30 @@ const demote = (markdown) => markdown.replace(/^(#+) /gm, '#$1 ');
 // One prompt for every language: the model answers in the language the user writes in.
 const HOW_TO = 'Copy everything below the line into a new chat that can search the web (or attach this file), then send your wishes in any language: words, store links or screenshots. The chat answers with a ready poster page: open it, then print and choose "Save as PDF".';
 
-export function buildPrompt() {
+// The chat rules, the template and the checklist in one text. Weaker models hold the first
+// and the last lines best: the contract opens it, the checklist ends it.
+function chatBody() {
   const chat = read('references/chat-mode.md').trim();
   const [rules, checklist] = chat.split(`\n${CHECKLIST}\n`);
   const template = demote(read('references/poster-template.md')).trim();
-  // Weaker models hold the first and the last lines best: the contract opens the prompt, the checklist ends it.
-  return [
-    '# wish-ops prompt for chats',
-    HOW_TO,
-    '---',
-    rules.trim(),
-    template,
-    `${CHECKLIST}\n\n${checklist.trim()}`,
-  ].join('\n\n') + '\n';
+  return [rules.trim(), template, `${CHECKLIST}\n\n${checklist.trim()}`].join('\n\n') + '\n';
+}
+
+export function buildPrompt() {
+  return ['# wish-ops prompt for chats', HOW_TO, '---', chatBody()].join('\n\n');
+}
+
+// Chats with skills got the full skill before 18.11, and one chat app never opened the chat rules
+// in references/: it asked nothing, but wrote its own cards and a PDF without photos. The
+// chat skill is now one file, so whatever loads the skill has every rule.
+export const CHAT_DESCRIPTION = 'Builds a wishlist poster at once from wishes given as words, store links or screenshots: finds each item in real stores, takes the price from the item page and returns a ready HTML poster (a file or one html code block) with the item links under it. No questions first. Use when someone asks to make, update or print a wishlist, gift list or birthday list.';
+
+export function chatSkill() {
+  return `---\nname: wish-ops\ndescription: ${JSON.stringify(CHAT_DESCRIPTION)}\nlicense: ${PACKAGE.license}\n---\n\n${chatBody()}`;
 }
 
 export function buildSkillZip() {
-  return createZip(skillFiles().map((file) => ({ name: `wish-ops/${file.name}`, data: file.data })));
+  return createZip([{ name: 'wish-ops/SKILL.md', data: Buffer.from(chatSkill()) }]);
 }
 
 // Agent Plugins format: plugin.json at the root, skills found
@@ -71,7 +71,7 @@ export function buildPlugin() {
         interface: {
           displayName: 'wish-ops',
           shortDescription: 'Wishlist poster from your wishes, with checked prices',
-          longDescription: 'Finds each wish in real stores, shows options with price, store and check date, lets you choose, and returns the wishlist as JSON for the wish-ops render page: poster, PDF and a link for friends.',
+          longDescription: 'Finds each wish in real stores, takes the price from the item page and answers at once with a ready wishlist poster as an HTML page, with the item links under it. Open the page in a browser; print it to get a PDF.',
           developerName: AUTHOR ?? 'wish-ops',
         },
       },
@@ -79,7 +79,7 @@ export function buildPlugin() {
   };
   return createZip([
     { name: 'plugin.json', data: `${JSON.stringify(manifest, null, 2)}\n` },
-    ...skillFiles().map((file) => ({ name: `skills/wish-ops/${file.name}`, data: file.data })),
+    { name: 'skills/wish-ops/SKILL.md', data: Buffer.from(chatSkill()) },
   ]);
 }
 

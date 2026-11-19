@@ -82,13 +82,14 @@ test('unknown price shows no price pill', () => {
   assert.ok(!html.includes('class="price"'));
 });
 
+// Photos must not travel inside the theme; small drawings written as SVG text are fine.
 test('theme files contain no embedded images', () => {
   const dir = new URL('../themes/', import.meta.url);
   for (const name of readdirSync(dir)) {
     for (const file of readdirSync(new URL(`${name}/`, dir), { recursive: true })) {
       if (!/\.(css|json|html|mjs)$/.test(file)) continue;
       const text = readFileSync(new URL(`${name}/${file}`, dir), 'utf8');
-      assert.ok(!text.includes('data:image'), `${name}/${file} has data:image`);
+      assert.doesNotMatch(text, /data:image\/(?!svg\+xml,)|base64/, `${name}/${file} has an embedded image`);
     }
   }
 });

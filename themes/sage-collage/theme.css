@@ -92,28 +92,15 @@ a.piece-link:hover { transform: translateY(-.6cqw) scale(1.03); }
   object-fit: contain;
   filter: drop-shadow(0 1.2cqw 1.4cqw rgba(47, 58, 36, .3));
 }
+/* No photo: a gift box with a face instead of an empty frame. The text stays for screen readers. */
 .frame .plate {
-  width: 72%;
+  width: 62%;
   max-height: 100%;
   aspect-ratio: 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: .6em;
-  background: rgba(255, 250, 244, .35);
-  border: .3cqw dashed rgba(255, 250, 244, .9);
-  border-radius: 3cqw;
-  font-family: var(--display);
-  font-size: 1em;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.frame .plate::before {
-  content: "\2726";
-  font-size: 3.4em;
-  line-height: 1;
-  color: var(--pink);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='93' rx='32' ry='4' fill='%232f3a24' opacity='.14'/%3E%3Crect x='18' y='44' width='64' height='46' rx='7' fill='%23f6c4d4'/%3E%3Crect x='13' y='32' width='74' height='16' rx='5' fill='%23e98aab'/%3E%3Crect x='45' y='32' width='10' height='16' fill='%23fffaf4'/%3E%3Cellipse cx='40' cy='25' rx='11' ry='7' transform='rotate(-25 40 25)' fill='%23fffaf4'/%3E%3Cellipse cx='60' cy='25' rx='11' ry='7' transform='rotate(25 60 25)' fill='%23fffaf4'/%3E%3Ccircle cx='50' cy='29' r='4.5' fill='%23fffaf4'/%3E%3Cpath d='M31 63q4-5 8 0M61 63q4-5 8 0M45 70q5 5 10 0' fill='none' stroke='%232f3a24' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='29' cy='71' r='4' fill='%23e98aab' opacity='.75'/%3E%3Ccircle cx='71' cy='71' r='4' fill='%23e98aab' opacity='.75'/%3E%3C/svg%3E") center / contain no-repeat;
+  color: transparent;
+  font-size: 0;
+  overflow: hidden;
 }
 .label {
   width: max(100%, 16cqw);

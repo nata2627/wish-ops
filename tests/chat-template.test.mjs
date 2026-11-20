@@ -19,7 +19,7 @@ function fill(title, items) {
     .replaceAll('NO_PHOTO', 'no photo'));
   return block('Page')
     .replace('LANG', 'ru').replaceAll('TITLE', title).replace('LETTERS', [...title].length)
-    .replace('STARS', stars).replace('ITEMS', pieces.join('\n')).replace('FOOTER', 'tap an item');
+    .replace('STARS', stars).replace('ITEMS', pieces.join('\n')).replace('FOOTER', 'tap an item').replace('SAVE', 'Save with photos');
 }
 
 test('the template has a slot row for 1 to 16 items that matches the renderer', () => {
@@ -67,6 +67,31 @@ test('a filled template puts items where the renderer does and keeps titles on t
     // A photo that does not load turns into the plate.
     await page.setContent(fill('x', items));
     await page.waitForFunction(() => document.querySelectorAll('.plate').length === 5, null, { timeout: 5000 });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a tap on a plate puts the user photo there and the save button keeps it', async () => {
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ acceptDownloads: true });
+    const items = [{ url: 'https://shop.example/1', photo: 'https://shop.example/missing.jpg', name: 'Item', price: '$70', store: 'Shop' }];
+    await page.setContent(fill('x', items).replace(/<img[^>]*>/, '<span class=plate>no photo</span>'));
+    assert.equal(await page.isVisible('.save'), false);
+    const chooser = page.waitForEvent('filechooser');
+    await page.click('.plate');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await (await chooser).setFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('.frame img[src^="data:image/jpeg"]');
+    assert.equal(page.url(), 'about:blank', 'the plate does not open the store');
+    const download = page.waitForEvent('download');
+    await page.click('.save');
+    const saved = await (await download).createReadStream().then(async (s) => Buffer.concat(await s.toArray()).toString());
+    assert.match(saved, /^<!doctype html>\n<html/);
+    assert.match(saved, /<img alt="" src="data:image\/jpeg/);
+    assert.match(saved, /<button class="save" hidden="">/, 'the saved page starts without the button');
   } finally {
     await browser.close();
   }

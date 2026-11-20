@@ -12,12 +12,30 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wg
 // A chat cannot measure letters, so the title size comes from its length: about one em
 // per letter in Unbounded capitals, with room to spare for wide ones (checked in tests).
 const TITLE_RULE = '.word{font-size:calc(min(13, 80 / var(--n, 8)) * 1cqw);}';
+// Chat-only parts: a price seen in search results, not on the item page, is outlined
+// instead of filled; a plate takes the user's own photo; the save button keeps those photos.
+const CHAT_RULES = '.frame .plate{cursor:pointer;}'
+  + '.price.search{background:none;box-shadow:inset 0 0 0 .14em var(--pink);color:var(--cream);}'
+  + '.save{position:fixed;right:16px;bottom:16px;z-index:1;font:500 15px var(--display);background:var(--pink-hot);color:var(--cream);border:0;border-radius:999px;padding:.8em 1.3em;cursor:pointer;box-shadow:0 8px 20px -8px rgba(47,58,36,.6);}'
+  + '@media print{.save{display:none;}}';
 
 // Chats miscount letters (18 for a 24-letter title, 18.11) and give photo links that never
 // answer (no error, so no plate). Where scripts run, the page fixes both by itself;
 // LETTERS stays as the fallback for viewers without scripts.
+// Two of three chats never see photo links (20.11), so a tap on a plate puts the user's own
+// photo there, scaled down so the saved page stays small. The page cannot write itself, so
+// the save button downloads a copy with the photos inside.
 const PAGE_SCRIPT = "document.querySelectorAll('.word').forEach((w)=>w.style.setProperty('--n',[...w.textContent.trim()].length));"
-  + "setTimeout(()=>document.querySelectorAll('.frame img').forEach((i)=>{if(!i.complete||!i.naturalWidth)i.onerror();}),8000);";
+  + "setTimeout(()=>document.querySelectorAll('.frame img').forEach((i)=>{if(!i.complete||!i.naturalWidth)i.onerror();}),8000);"
+  + "const save=document.querySelector('.save')||{};"
+  + "document.addEventListener('click',(e)=>{const p=e.target.closest('.plate');if(!p)return;e.preventDefault();"
+  + "const f=document.createElement('input');f.type='file';f.accept='image/*';"
+  + "f.onchange=()=>{const m=new Image();m.onload=()=>{const k=Math.min(1,800/Math.max(m.width,m.height)),c=document.createElement('canvas');"
+  + "c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);"
+  + "const i=new Image();i.alt='';i.src=c.toDataURL('image/jpeg',.85);p.replaceWith(i);save.hidden=false;};m.src=URL.createObjectURL(f.files[0]);};f.click();});"
+  + "save.onclick=()=>{save.hidden=true;const a=document.createElement('a');"
+  + "a.href=URL.createObjectURL(new Blob(['<!doctype html>\\n'+document.documentElement.outerHTML],{type:'text/html'}));"
+  + "a.download='wishlist.html';a.click();save.hidden=false;};";
 
 function minify(css) {
   return css
@@ -33,7 +51,7 @@ const tenth = (n) => Math.round(n * 10) / 10;
 export const slotStyle = (s) => `--x:${tenth(s.x)};--y:${tenth(s.y)};--w:${tenth(s.w)};--h:${tenth(s.h)};--r:${s.r}deg;--k:${s.k}`;
 
 export function posterCss(theme = 'sage-collage') {
-  return minify(readFileSync(join(themeDir(theme), 'theme.css'), 'utf8')) + TITLE_RULE;
+  return minify(readFileSync(join(themeDir(theme), 'theme.css'), 'utf8')) + TITLE_RULE + CHAT_RULES;
 }
 
 export function slotTable(config) {
@@ -76,6 +94,7 @@ STARS
 ITEMS
 <p class="foot">FOOTER</p>
 </main></div>
+<button class="save" hidden>SAVE</button>
 <script>${PAGE_SCRIPT}</script>
 </body>
 </html>
@@ -86,6 +105,7 @@ ITEMS
 - LETTERS: the number of characters in TITLE, spaces included ("My wishlist" is 11).
 - STARS: the star line for the grid of this poster (section "Stars").
 - ITEMS: one item block per item, in the user's order, each with its SLOT from section "Slots".
+- SAVE: "Save with photos" in the user's language. The button shows only after the user puts a photo on a plate.
 - FOOTER: "${strings.foot} · ${strings.foot_prices.replace('{dates}', 'Nov 17, 2026')}" in the user's language, with the date the prices were checked.
 
 ## Item
@@ -96,7 +116,7 @@ ITEMS
 
 - URL: the item page. PHOTO: the photo link from that page. NAME: short item name, at most 30 characters, so it fits two lines on the poster (the model, not the full shop title). STORE: the shop name.
 - NO_PHOTO: "${strings.no_image}" in the user's language. Without a photo link, put \`<span class="plate">NO_PHOTO</span>\` in place of the whole \`<img>\`.
-- PRICE as the poster writes it: ru ${examples('ru')}; en ${examples('en')}. A range is "${strings.price_from.replace('{price}', formatPrice(50, 'USD', 'en'))}", translated. Unknown price: leave out the whole price span.
+- PRICE as the poster writes it: ru ${examples('ru')}; en ${examples('en')}. A range is "${strings.price_from.replace('{price}', formatPrice(50, 'USD', 'en'))}", translated. A price from search results, not from the item page: \`<span class="price search">PRICE</span>\`. Unknown price: leave out the whole price span.
 - In text, write & < > " as \`&amp;\` \`&lt;\` \`&gt;\` \`&quot;\`.
 
 ## Slots

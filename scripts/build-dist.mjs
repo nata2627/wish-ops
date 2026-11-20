@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Builds dist/ from skills/wish-ops: the skill zip for chat apps that take skills, the
-// plugin archive for apps that take Agent Plugins, and the chat prompt. All three are the chat
-// version only. Every file in dist/ is generated, so the skill folder stays the only place
+// Builds dist/ from skills/wish-ops: the skill zip for chat apps that take skills and the
+// chat prompt for every other chat. Both are the chat version only. A plugin archive for chat
+// apps was dropped on 20.11: the one app that took it wrote its own page and made up photos,
+// while the same rules pasted as a prompt filled the template exactly. Every file in dist/ is generated, so the skill folder stays the only place
 // where the instructions are written.
 // Usage: node scripts/build-dist.mjs [--check]
 // It also writes skills/wish-ops/references/poster-template.md from the theme.
@@ -13,13 +14,11 @@ const ROOT = new URL('../', import.meta.url);
 const SKILL_DIR = new URL('skills/wish-ops/', ROOT);
 const DIST = new URL('dist/', ROOT);
 const PACKAGE = JSON.parse(readFileSync(new URL('package.json', ROOT), 'utf8'));
-// The author shown in plugin catalogs comes from package.json, as for npm packages.
-const AUTHOR = typeof PACKAGE.author === 'string' ? PACKAGE.author : PACKAGE.author?.name;
 
 // The chat version is chat-mode.md and the poster template, nothing else: the rest of the
 // skill is the full version's work with the command line tool and only blurs the rules.
 const CHECKLIST = '## Before you send';
-// Generated from the theme, kept in the skill folder so the skill zip and the plugin carry it.
+// Generated from the theme, kept in the skill folder so the skill zip carries it.
 const TEMPLATE = new URL('references/poster-template.md', SKILL_DIR);
 
 const read = (path) => readFileSync(new URL(path, SKILL_DIR), 'utf8');
@@ -55,38 +54,9 @@ export function buildSkillZip() {
   return createZip([{ name: 'wish-ops/SKILL.md', data: Buffer.from(chatSkill()) }]);
 }
 
-// Agent Plugins format: plugin.json at the root, skills found
-// in skills/ without a manifest field. https://developers.openai.com/plugins/build/plugins.md
-export function buildPlugin() {
-  const manifest = {
-    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
-    name: 'wish-ops',
-    version: PACKAGE.version,
-    description: PACKAGE.description,
-    ...(AUTHOR ? { author: { name: AUTHOR } } : {}),
-    license: PACKAGE.license,
-    keywords: ['wishlist', 'gifts', 'poster', 'prices'],
-    extensions: {
-      'com.openai': {
-        interface: {
-          displayName: 'wish-ops',
-          shortDescription: 'Wishlist poster from your wishes, with checked prices',
-          longDescription: 'Finds each wish in real stores, takes the price from the item page and answers at once with a ready wishlist poster as an HTML page, with the item links under it. Open the page in a browser; print it to get a PDF.',
-          developerName: AUTHOR ?? 'wish-ops',
-        },
-      },
-    },
-  };
-  return createZip([
-    { name: 'plugin.json', data: `${JSON.stringify(manifest, null, 2)}\n` },
-    { name: 'skills/wish-ops/SKILL.md', data: Buffer.from(chatSkill()) },
-  ]);
-}
-
 export function generate() {
   return {
     'wish-ops-skill.zip': buildSkillZip(),
-    'wish-ops-plugin.zip': buildPlugin(),
     'prompt.md': Buffer.from(buildPrompt()),
   };
 }

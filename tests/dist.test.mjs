@@ -19,19 +19,6 @@ test('skill zip holds one folder with the chat skill in a single SKILL.md', () =
   assert.equal(zip.get('wish-ops/SKILL.md').toString(), chatSkill());
 });
 
-test('plugin archive has plugin.json at the root and the chat skill under skills/', () => {
-  const zip = readZip(readFileSync(new URL('wish-ops-plugin.zip', DIST)));
-  assert.deepEqual([...zip.keys()].sort(), ['plugin.json', 'skills/wish-ops/SKILL.md']);
-  assert.equal(zip.get('skills/wish-ops/SKILL.md').toString(), chatSkill());
-  const manifest = JSON.parse(zip.get('plugin.json'));
-  assert.match(manifest.name, /^[a-z0-9_-]{1,64}$/);
-  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-  assert.ok(manifest.description.length <= 1024);
-  const ui = manifest.extensions['com.openai'].interface;
-  for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.ok(ui[field], field);
-  assert.doesNotMatch(ui.longDescription, /JSON|you choose/i, 'the chat version answers with the poster at once');
-});
-
 test('chat skill: valid frontmatter, then the same text as the prompt', () => {
   const skill = chatSkill();
   const [, front, body] = skill.match(/^---\n([\s\S]*?)\n---\n\n([\s\S]*)$/);

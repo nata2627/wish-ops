@@ -47,8 +47,11 @@ Build the packages with `npm run dist`, or take them from `dist/`:
 | Chat | File | Where it goes |
 |---|---|---|
 | claude.ai | `dist/wish-ops-skill.zip` | Settings, Capabilities: turn on code execution and file creation. Then Customize, Skills, "+", Create skill, Upload a skill |
-| ChatGPT | `dist/wish-ops-plugin.zip` | Plugins, Add, Upload plugin archive |
-| DeepSeek and others | `dist/prompt.md` | paste as the first message, with web search on, then write the wishes |
+| ChatGPT | `dist/prompt.md` | a new chat with web search on: paste the prompt, then write the wishes in the same message |
+| DeepSeek | `dist/prompt.md` | the same, with both Search and DeepThink on: without DeepThink it opens no store pages |
+| other chats | `dist/prompt.md` | the same, with web search on |
+
+ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. Skills on paid ChatGPT plans are not tested.
 
 ## Use
 
@@ -77,7 +80,9 @@ The render page in `web/` (run `npm run serve`, open `/web/`) takes a `wishlist.
 ## Limitations
 
 - Shops closed for the user's country (Cloudflare "Access denied") are reported as not checked. Waiting or a browser does not help there.
-- Chats open fewer stores than the full version. Large marketplaces often answer a chat's browsing tool with 403, 503 or redirect loops; the chat then tries other shops and lists the ones it could not open.
+- Chats open fewer stores than the full version. Ozon, Wildberries and Avito refused all three chats tested; large stores often answer with 403, 503 or redirect loops. The chat then tries other shops, and a price seen only in search results is outlined on the poster and marked "search".
+- Only one of three chats tested sees photo links on store pages; the others read pages as text. Items without a photo get a gift box drawing: tap it to put your own photo there, then save the page.
+- A chat opens stores from a server in another country, so a store may show it that country's prices; the rules tell it to look for the right country's page.
 - Telegram shops work only in the full version.
 - Wildberries and Ozon prices depend on the region the store guesses from the IP address; personal discounts are not visible without logging in.
 - Secondhand listings sell out fast; their prices are only as fresh as the check date.

@@ -1,6 +1,6 @@
 {
   "name": "wish-ops",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Finds wished-for items in stores, checks prices on the item pages and builds a collage wishlist poster (HTML, PDF, share link)",
   "license": "MIT",
   "keywords": ["wishlist", "shopping", "poster", "prices"]

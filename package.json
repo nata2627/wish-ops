@@ -1,6 +1,6 @@
 {
   "name": "wish-ops",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Wishlist agent skill: finds items across stores, compares prices and renders a collage poster",
   "type": "module",
   "license": "MIT",

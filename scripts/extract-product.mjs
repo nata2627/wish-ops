@@ -42,6 +42,17 @@ function parseJson(text) {
   }
 }
 
+// A Wildberries page is useful only in a browser, where it loads its card data. Chrome
+// without a window got it for 3 cards of 3 on 23.11; the window stays for a check that
+// needs a person.
+async function openWildberries(url, nm, waitForPersonMs, log) {
+  await pace(url);
+  const quiet = await openInBrowser(url, { hidden: true, collect: WB_CARD, settleMs: 10000, timeoutMs: 20000, waitForPersonMs: 15000, deadlineMs: 45000 });
+  if (quiet.ok && quiet.responses.some((r) => fromWildberries(parseJson(r.body), nm))) return quiet;
+  log(`${url}: without a window: ${quiet.ok ? 'no card data' : quiet.reason}, opening a browser window`);
+  return openInBrowser(url, { waitForPersonMs, collect: WB_CARD, settleMs: 10000, onCheck: (reason) => log(checkMessage(reason, waitForPersonMs)) });
+}
+
 const { positionals: [url], values } = parseArgs({ allowPositionals: true, options: { html: { type: 'string' }, wait: { type: 'string' } } });
 if (!url) {
   console.error('Usage: node scripts/extract-product.mjs <url> [--wait seconds] [--html saved.html]');
@@ -55,10 +66,7 @@ if (values.html) {
   const log = (line) => console.error(line);
   const waitForPersonMs = values.wait ? Number(values.wait) * 1000 : AUTO_WAIT_MS;
   const wb = url.match(WB_ITEM);
-  // A Wildberries page is useful only in the browser, where it loads its card data.
-  const page = wb
-    ? await pace(url).then(() => openInBrowser(url, { waitForPersonMs, collect: WB_CARD, settleMs: 10000, onCheck: (reason) => log(checkMessage(reason, waitForPersonMs)) }))
-    : await fetchPage(url, { browser: { waitForPersonMs }, log });
+  const page = wb ? await openWildberries(url, Number(wb[1]), waitForPersonMs, log) : await fetchPage(url, { browser: { waitForPersonMs }, log });
   if (!page.ok) {
     result = { ok: false, url, via: page.via, ...(page.needs_person ? { needs_person: true } : {}), reason: page.reason };
   } else {

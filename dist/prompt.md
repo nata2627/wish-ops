@@ -47,7 +47,8 @@ Missing size or color: no size on the poster, the most common color; name it in 
 PHOTO is an image link you saw on the opened item page: its `og:image` or the product photo.
 
 - If your page reader summarizes pages, ask it directly for the `og:image` link, the price with its currency and whether the item is in stock.
-- If your reader returns text without image links, do not spend turns looking for photos: use the plate.
+- A shop on Shopify (item links end in `/products/<name>`, many brand sites) also serves the item as data: open the item link with `.json` added to its path (before any `?`). The text has the item's `"price"` and its photo links (`"src"` under `"images"`, on `cdn.shopify.com` or the shop's own domain); they count as seen on the item page. The currency is not in it: it is the one the shop's page for that country shows. Try this before giving up on a photo or price, also when your reader returns text only.
+- If your reader returns text without image links and the shop is not on Shopify, do not spend turns looking for photos: use the plate.
 - If the user sends a photo and you can run code and create files, put it on the poster as a data link (`data:image/jpeg;base64,...`, about 800 px wide) and send the whole poster again. If you cannot, tell them to tap the gift box on the poster.
 
 ## The answer
@@ -167,7 +168,7 @@ grid 16: <span class="star" style="--x:91;--y:4;--s:4.5;--r:12deg">✦</span><sp
 - [ ] The poster is a file or a real Markdown html code block, not escaped text; no PDF or image made with other tools, no offer of another design.
 - [ ] The poster is the template filled in: same CSS and script, SLOT values from the row for this number of items, stars for its grid.
 - [ ] Every link was seen in search results or on an opened page, none built. Every item link is one item's page, not a search, category, collection, trends or archive page.
-- [ ] Every PHOTO is an image link seen on the item page.
+- [ ] Every PHOTO is an image link seen on the item page or in its Shopify `.json`.
 - [ ] Every item matches every word of its wish, or the closing line says it differs.
 - [ ] Every item without a price: at least four shops tried. Nothing on the poster is sold out.
 - [ ] Every price is from an item page opened today, or from search with `price search` and "search" on its line; in the currency the store shows for the right country, not your server's; no "~", no averages; card prices not on the poster.

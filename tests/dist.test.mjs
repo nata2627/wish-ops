@@ -37,7 +37,7 @@ test('chat prompt is the chat version: self-contained, in English, with the post
   assert.match(prompt, /## Before you send\n\n(- \[ \] .+\n)+$/, 'the checklist ends the prompt');
   for (const title of ['Rules', 'How to pick', 'The answer', 'Poster template']) assert.match(prompt, new RegExp(`^## ${title}$`, 'm'));
   assert.doesNotMatch(prompt, /^## (Two versions|Honest data|Where to search|Known behavior)/m, 'full-version text in the chat prompt');
-  assert.doesNotMatch(prompt, /extractor|curl|Chrome|price_source|Shopify/, 'tool details of the full version');
+  assert.doesNotMatch(prompt, /extractor|curl|Chrome|price_source/, 'tool details of the full version');
   assert.ok(prompt.includes(readFileSync(new URL('references/poster-template.md', SKILL), 'utf8').split('## Page')[1].trim().split('\n')[0]));
   assert.doesNotMatch(prompt, /\p{Script=Cyrillic}/u);
   assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);

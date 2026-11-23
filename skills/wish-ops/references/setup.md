@@ -19,7 +19,7 @@ npm install
 npx playwright install chromium
 ```
 
-Chromium is used for PDF output. For shops that refuse plain requests the extractor uses installed Google Chrome in a visible window with its own profile in `~/.wish-ops/chrome-profile`, so the user's main Chrome profile is never touched.
+Chromium is used for PDF output. For shops that refuse plain requests the extractor uses installed Google Chrome, first without a window and then in a visible one, with its own profile in `~/.wish-ops/chrome-profile`, so the user's main Chrome profile is never touched.
 
 ## Optional: background removal
 

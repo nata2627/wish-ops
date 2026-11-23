@@ -33,6 +33,9 @@ before(async () => {
     if (req.url === '/curl-ok') return req.headers['sec-fetch-mode'] === 'cors' ? send(200, CHECK) : send(200, PRODUCT);
     if (req.url === '/spa') return send(200, '<title>Item</title><script>fetch("/api/card?nm=5").then((r) => r.text()).then((t) => { document.title = t; })</script>');
     if (req.url === '/api/card?nm=5') return res.writeHead(200, { 'content-type': 'application/json' }).end('{"products":[{"id":5}]}');
+    // Stands in for a shop that refuses programs and headless Chrome, but not a browser with a window.
+    if (req.url === '/no-headless') return isBrowser && !/HeadlessChrome/.test(req.headers['user-agent']) ? send(200, PRODUCT) : send(403, 'Forbidden');
+    if (req.url === '/busy') return send(200, '<title>Item</title><script>while (true) {}</script>');
     if (req.url === '/denied') return send(403, '<title>Access denied</title><p>Not available in your country</p>');
     return send(404, 'missing');
   });
@@ -128,4 +131,20 @@ test('collect keeps the JSON a page loads for itself', async () => {
   const page = await openInBrowser(`${base}/spa`, { ...browser, collect: /\/api\/card\?/, settleMs: 5000 });
   assert.equal(page.ok, true, page.reason);
   assert.deepEqual(page.responses.map((r) => JSON.parse(r.body).products[0].id), [5]);
+});
+
+test('a shop that refuses headless Chrome opens without a window', async () => {
+  const lines = [];
+  const profileDir = mkdtempSync(join(tmpdir(), 'wish-ops-chrome-'));
+  const page = await fetchPage(`${base}/no-headless`, { browser: { ...browser, chrome: chromium.executablePath(), profileDir }, log: (l) => lines.push(l) });
+  assert.deepEqual([page.ok, page.via], [true, 'chrome-hidden'], page.reason);
+  assert.match(lines[0], /HTTP 403, trying Chrome without a window/);
+});
+
+test('a page whose scripts never stop gives up at the deadline', async () => {
+  const started = Date.now();
+  const page = await openInBrowser(`${base}/busy`, { ...browser, deadlineMs: 3000 });
+  assert.equal(page.ok, false);
+  assert.match(page.reason, /did not settle within 3 s/);
+  assert.ok(Date.now() - started < 15000);
 });

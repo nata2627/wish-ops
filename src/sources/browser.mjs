@@ -1,11 +1,12 @@
 // Opens store pages. A plain request comes first; shops that refuse programs
-// (403, 429, empty page, check page) are opened in the installed Chrome, in a
-// visible window with its own profile. A captcha in that window is for the person
-// at the computer to solve: nothing here tries to solve or hide from it.
-import { spawn } from 'node:child_process';
+// (403, 429, empty page, check page) are tried in the installed Chrome without a
+// window, with the traces of headless mode hidden, and then in a visible window
+// with its own profile. A captcha in that window is for the person at the computer
+// to solve: nothing here tries to solve it.
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { homedir } from 'node:os';
+import { arch, homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { detectBlock } from '../extract.mjs';
@@ -113,7 +114,35 @@ async function pruneProfile(profileDir) {
 // Launched by Playwright, Chrome gets the automation switch, tells every page
 // so (navigator.webdriver), and some shops answer that with 403 (Ozon did, 16.11).
 // The port is chosen here: with --remote-debugging-port=0 Chrome also reports webdriver.
-async function startChrome(executable, { profileDir, headless }) {
+const PLATFORM_UA = { darwin: 'Macintosh; Intel Mac OS X 10_15_7', win32: 'Windows NT 10.0; Win64; x64' }[platform()] ?? 'X11; Linux x86_64';
+
+// Headless Chrome names itself HeadlessChrome in its user agent; the hidden run sends the
+// one the same Chrome sends with a window. Chrome reports only the major version there.
+function windowUserAgent(executable) {
+  const major = execFileSync(executable, ['--version'], { encoding: 'utf8' }).match(/(\d+)\./)?.[1] ?? '140';
+  return `Mozilla/5.0 (${PLATFORM_UA}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+}
+
+// What headless Chrome still tells a page apart from a window: no window.chrome, the
+// software WebGL renderer, the screen of a 800x600 display. Measured on 23.11 (task 3.8):
+// with this, Yandex Market, eBay, IKEA and Wildberries opened without a window
+// (headless as is got 403 or 498 from all four).
+const HIDE_HEADLESS = (gpu) => {
+  Object.defineProperty(navigator, 'webdriver', { get: () => false });
+  if (!window.chrome) window.chrome = { runtime: {}, app: { isInstalled: false } };
+  Object.defineProperty(screen, 'availHeight', { get: () => 875 });
+  if (!gpu) return;
+  const getParameter = WebGLRenderingContext.prototype.getParameter;
+  WebGLRenderingContext.prototype.getParameter = function (p) {
+    if (p === 37445) return gpu[0];
+    if (p === 37446) return gpu[1];
+    return getParameter.call(this, p);
+  };
+};
+// The renderer an Apple silicon Mac reports; elsewhere the real one is unknown, so it is left alone.
+const GPU = platform() === 'darwin' && arch() === 'arm64' ? ['Google Inc. (Apple)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)'] : null;
+
+async function startChrome(executable, { profileDir, headless, hidden }) {
   mkdirSync(profileDir, { recursive: true });
   // The profile keeps its cookies without the system keychain, so macOS does not ask for a password.
   const port = await freePort();
@@ -121,13 +150,17 @@ async function startChrome(executable, { profileDir, headless }) {
   // rendering: lazy search results load late or not at all.
   const args = [`--user-data-dir=${profileDir}`, `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--password-store=basic',
     '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
-    ...(headless ? ['--headless=new'] : []), 'about:blank'];
+    ...(headless ? ['--headless=new'] : []),
+    ...(hidden ? ['--headless=new', '--window-size=1440,900', '--disable-blink-features=AutomationControlled', `--user-agent=${windowUserAgent(executable)}`] : []),
+    'about:blank'];
   const proc = spawn(executable, args, { stdio: 'ignore' });
   try {
     await waitForDebugger(port, 15000);
     const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
     const context = browser.contexts()[0];
-    const close = async () => {
+    if (hidden) await context.addInitScript(HIDE_HEADLESS, GPU);
+    let closing;
+    const close = () => (closing ??= (async () => {
       await browser.close().catch(() => {});
       // The person may have closed the window already; then there is no exit event to wait for.
       if (proc.exitCode === null && proc.signalCode === null) {
@@ -136,7 +169,7 @@ async function startChrome(executable, { profileDir, headless }) {
         await exited;
       }
       await pruneProfile(profileDir);
-    };
+    })());
     return { context, close };
   } catch (err) {
     proc.kill();
@@ -144,8 +177,8 @@ async function startChrome(executable, { profileDir, headless }) {
   }
 }
 
-async function launch({ profileDir, headless, chrome }) {
-  if (chrome) return { ...(await startChrome(chrome, { profileDir, headless })), via: 'chrome' };
+async function launch({ profileDir, headless, hidden, chrome }) {
+  if (chrome) return { ...(await startChrome(chrome, { profileDir, headless, hidden })), via: hidden ? 'chrome-hidden' : 'chrome' };
   // No Chrome on this computer: Playwright's own Chromium.
   const context = await chromium.launchPersistentContext(profileDir, { headless, viewport: null });
   return { context, close: () => context.close(), via: 'chromium' };
@@ -160,8 +193,12 @@ export const checkMessage = (reason, waitMs) => (waitMs > AUTO_WAIT_MS
   ? `${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitMs / 1000)} seconds.`
   : `${reason}. Waiting up to ${Math.round(waitMs / 1000)} seconds for it to pass by itself.`);
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, chrome = findChrome(), settleMs = 0, collect = null, onCheck = () => {} } = {}) {
-  const { context, close, via } = await launch({ profileDir, headless, chrome });
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, hidden = false, chrome = findChrome(), settleMs = 0, collect = null, onCheck = () => {}, deadlineMs = 2 * timeoutMs + waitForPersonMs + settleMs } = {}) {
+  const { context, close, via } = await launch({ profileDir, headless, hidden, chrome });
+  // Some shops answer a suspected robot with a page whose scripts never stop (Amazon, Zalando
+  // and ASOS without a window, 23.11): every read of it waits forever. Closing the browser ends them.
+  let expired = false;
+  const timer = setTimeout(() => { expired = true; close(); }, deadlineMs);
   try {
     const page = context.pages()[0] ?? await context.newPage();
     // A passed check reloads the page, so the status that counts is the last document's.
@@ -216,7 +253,11 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
     if (RETRY_STATUSES.has(status)) return { ok: false, ...result, needs_person: true, reason: `HTTP ${status}, the page did not open within ${waited}` };
     if (status >= 400) return { ok: false, ...result, reason: `HTTP ${status}` };
     return { ok: true, ...result };
+  } catch (err) {
+    if (!expired) throw err;
+    return { ok: false, html: '', status: 0, via, url, reason: `the page did not settle within ${Math.round(deadlineMs / 1000)} s` };
   } finally {
+    clearTimeout(timer);
     await close();
   }
 }
@@ -233,7 +274,18 @@ export async function fetchPage(url, { timeoutMs = 20000, browser = {}, curl = t
     if (second.status === 200 && !needsBrowser(second)) return { ok: true, html: second.html, status: 200, via: 'curl', url: second.url };
   }
   const got = plain.status === 200 ? 'a check page' : plain.status ? `HTTP ${plain.status}` : plain.error;
-  log(`${url}: plain request got ${got}, opening a browser window`);
+  const chrome = browser.chrome === undefined ? findChrome() : browser.chrome;
+  let before = `plain request got ${got}`;
+  if (chrome && browser.hidden !== false) {
+    log(`${url}: ${before}, trying Chrome without a window`);
+    const quiet = await openInBrowser(url, {
+      chrome, profileDir: browser.profileDir, settleMs: browser.settleMs, hidden: true,
+      timeoutMs: Math.max(timeoutMs, 20000), waitForPersonMs: 15000, deadlineMs: 45000,
+    });
+    if (quiet.ok) return quiet;
+    before = `without a window: ${quiet.reason}`;
+  }
+  log(`${url}: ${before}, opening a browser window`);
   const waitForPersonMs = browser.waitForPersonMs ?? AUTO_WAIT_MS;
   return openInBrowser(url, {
     timeoutMs: Math.max(timeoutMs, 30000),

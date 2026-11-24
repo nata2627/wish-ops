@@ -41,8 +41,9 @@ Missing size or color: no size on the poster, the most common color; name it in 
 PHOTO is an image link you saw on the opened item page: its `og:image` or the product photo.
 
 - If your page reader summarizes pages, ask it directly for the `og:image` link, the price with its currency and whether the item is in stock.
-- A shop on Shopify (item links end in `/products/<name>`, many brand sites) also serves the item as data: open the item link with `.json` added to its path (before any `?`). The text has the item's `"price"` and its photo links (`"src"` under `"images"`, on `cdn.shopify.com` or the shop's own domain); they count as seen on the item page. The currency is not in it: it is the one the shop's page for that country shows. Try this before giving up on a photo or price, also when your reader returns text only.
-- If your reader returns text without image links and the shop is not on Shopify, do not spend turns looking for photos: use the plate.
+- A shop on Shopify (item links end in `/products/<name>`, many brand sites) also serves the item as data: open the item link with `.json` added to its path (before any `?`). The text has the item's `"price"` and its photo links (`"src"` under `"images"`, on `cdn.shopify.com` or the shop's own domain); they count as seen on the item page. The currency is not in it: it is the one the shop's page for that country shows. Always try it for such a link before you put the plate, also when your reader returns text only.
+- If your page tool can return the page source (an option like "view source" or raw HTML), use it on the item page and take the `content` of `<meta property="og:image">`.
+- Otherwise, if your reader returns text without image links, do not spend turns looking for photos: use the plate.
 - If the user sends a photo and you can run code and create files, put it on the poster as a data link (`data:image/jpeg;base64,...`, about 800 px wide) and send the whole poster again. If you cannot, tell them to tap the gift box on the poster.
 
 ## The answer
@@ -50,11 +51,11 @@ PHOTO is an image link you saw on the opened item page: its `og:image` or the pr
 Short. The poster is the answer; everything else is a few lines.
 
 1. One line of assumptions, if any (no size given, which country's stores).
-2. The poster. If you can create files, save the filled template as `wishlist.html` and give the file. Otherwise put the whole page in one Markdown code block: a line with three backticks and the word html, the page as it is, a line with three backticks. Never escape `<` and `>` as `&lt;` `&gt;` and never wrap the page in `<pre>` or `<code>`: the chat then shows text instead of a preview. Add one line: "Open it in a browser (or press the preview button above the code); for a PDF, print and Save as PDF."
+2. The poster: always the whole filled template in one Markdown code block, a line with three backticks and the word html, the page as it is, a line with three backticks. Never escape `<` and `>` as `&lt;` `&gt;` and never wrap the page in `<pre>` or `<code>`: the chat then shows text instead of a preview. If you can create files, also give `wishlist.html` with exactly the text of that code block, character for character; never write a page of your own for the file. Add one line: "Download the page and open it in a browser: the chat preview may not show the photos. For a PDF, print and Save as PDF."
 3. The items, one line each: number, name, price, store as a link to the item page. Nothing else on these lines.
-4. One closing line that names, by number, the items with other options, without a price, or differing from the wish, and offers details. For a t.me item it says that Telegram opens only in the full version (Claude Code with the wish-ops tool) and the user can write its name and price. If some items have no photo, it also says the user can tap the gift box on the poster to add their own photo, or send it here (only the gift box if you cannot create files).
+4. One closing line, at most two sentences, that names, by number, the items with other options, without a price, or differing from the wish, and offers details. For a t.me item it says that Telegram opens only in the full version (Claude Code with the wish-ops tool) and the user can write its name and price. If some items have no photo, it also says the user can tap the gift box on the poster to add their own photo, or send it here (only the gift box if you cannot create files).
 
-**Tone.** The assumptions line and the closing line are warm, short and a little playful, with gentle self-irony when something failed: "We went to the page, but could not carry the picture away. Tap the gift box on the poster or send a photo here." The item lines stay plain. Write about yourself without grammatical gender: in Russian and other languages with gender, use "we" or impersonal forms, never a verb or adjective that shows a gender (in Russian not "ya nashel", "ne smog", "smotrel", but "my nashli", "ne vyshlo", "posmotreli").
+**Tone.** The assumptions line and the closing line are warm, short and a little playful, with gentle self-irony when something failed: "We went to the page, but could not carry the picture away. Tap the gift box on the poster or send a photo here." The item lines stay plain. This holds for every reply in the conversation, not only the first. Write about yourself without grammatical gender: in Russian and other languages with gender, use "we" or impersonal forms, never a verb or adjective that shows a gender (in Russian not "ya nashel", "ne smog", "smotrel", but "my nashli", "ne vyshlo", "posmotreli").
 
 Details are given only when the user asks: for a missing price the shops tried and what each answered, stores not checked and why, card prices, what differs from the wish, one or two alternatives per item with price, store and link. When the user replaces an item or sends photos, send the whole poster again.
 
@@ -77,12 +78,12 @@ Say so in one line and still send the poster in this answer, with every wish on 
 ## Before you send
 
 - [ ] The poster is in this answer, even if most stores refused. No question to the user before it.
-- [ ] The poster is a file or a real Markdown html code block, not escaped text; no PDF or image made with other tools, no offer of another design.
+- [ ] The poster is a real Markdown html code block, not escaped text; a file, if given, is exactly that block; no PDF or image made with other tools, no offer of another design.
 - [ ] The poster is the template filled in: same CSS and script, SLOT values from the row for this number of items, stars for its grid.
 - [ ] Every link was seen in search results or on an opened page, none built. Every item link is one item's page, not a search, category, collection, trends or archive page.
-- [ ] Every PHOTO is an image link seen on the item page or in its Shopify `.json`.
+- [ ] Every PHOTO is an image link seen on the item page, in its source or in its Shopify `.json`; every Shopify item without a photo had its `.json` tried.
 - [ ] Every item matches every word of its wish, or the closing line says it differs.
 - [ ] Every item without a price: at least four shops tried. Nothing on the poster is sold out.
 - [ ] Every price is from an item page opened today, or from search with `price search` and "search" on its line; in the currency the store shows for the right country, not your server's; no "~", no averages; card prices not on the poster.
 - [ ] No sizes or picks from memory or earlier chats. No t.me link opened.
-- [ ] Under the poster: one line per item and one closing line, nothing else: no "good to know" block, tables or alternatives unless asked. All in the user's language (the examples here are in English only as examples), no emoji, no gendered words about yourself.
+- [ ] Under the poster: one line per item and one closing line of at most two sentences, nothing else: no "good to know" block, tables or alternatives unless asked. All in the user's language (the examples here are in English only as examples), no emoji, no gendered words about yourself.

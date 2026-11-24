@@ -14,7 +14,7 @@ test('dist/ matches the skill folder', () => {
 });
 
 test('skill zip holds one folder with the chat skill in a single SKILL.md', () => {
-  const zip = readZip(readFileSync(new URL('wish-ops-skill.zip', DIST)));
+  const zip = readZip(readFileSync(new URL('wish-ops.skill', DIST)));
   assert.deepEqual([...zip.keys()], ['wish-ops/SKILL.md']);
   assert.equal(zip.get('wish-ops/SKILL.md').toString(), chatSkill());
 });

@@ -46,12 +46,12 @@ Build the packages with `npm run dist`, or take them from `dist/`:
 
 | Chat | File | Where it goes |
 |---|---|---|
-| claude.ai | `dist/wish-ops-skill.zip` | Settings, Capabilities: turn on code execution and file creation. Then Customize, Skills, "+", Create skill, Upload a skill |
-| ChatGPT | `dist/prompt.md` | a new chat with web search on: paste the prompt, then write the wishes in the same message |
+| claude.ai | `dist/wish-ops.skill` | Settings, Capabilities: turn on code execution and file creation (Create and edit files). Then Customize, Skills (or Plugins), "+", Create skill, Upload a skill; works on the Free plan too |
+| ChatGPT | `dist/prompt.md` | a project: add the file under Sources and write "Follow the wish-ops prompt in the sources for every message" as the project instructions, then write the wishes in a new chat of the project. Without a project: a new chat with web search on, paste the prompt and the wishes in one message |
 | DeepSeek | `dist/prompt.md` | the same, with both Search and DeepThink on: without DeepThink it opens no store pages |
 | other chats | `dist/prompt.md` | the same, with web search on |
 
-ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. Skills on paid ChatGPT plans are not tested.
+ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. In November 2026 the prompt in a project filled the template exactly; pasted into a plain chat, it once did and once wrote its own page. Skills on paid ChatGPT plans are not tested.
 
 ## Use
 

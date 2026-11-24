@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const EM_DASH = String.fromCodePoint(0x2014);
 const HOME_PATH = '/' + 'Users/';
 
-const BINARY = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.pdf', '.woff', '.woff2', '.zip', '.ico']);
+const BINARY = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.pdf', '.woff', '.woff2', '.zip', '.skill', '.ico']);
 const WORK_FILES = /^(CLAUDE\.md|AGENTS\.md|\.claude\/|orchestration\/)/;
 const CYRILLIC_OK = /^(dist\/prompt\.ru\.md|web\/i18n\/ru\.json|tests\/fixtures\/|examples\/[^/]+\.ru\.json)$|^tests\/fixtures\//;
 const PLATFORMS_OK = /^(README\.md|skills\/|\.claude-plugin\/|dist\/)/;

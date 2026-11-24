@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Builds dist/ from skills/wish-ops: the skill zip for chat apps that take skills and the
-// chat prompt for every other chat. Both are the chat version only. A plugin archive for chat
-// apps was dropped on 20.11: the one app that took it wrote its own page and made up photos,
-// while the same rules pasted as a prompt filled the template exactly. Every file in dist/ is generated, so the skill folder stays the only place
+// Builds dist/ from skills/wish-ops: wish-ops.skill (a zip, the format chat apps ask for since
+// November 2026) for chat apps that take skills, and the chat prompt for every other chat. Both
+// are the chat version only. A plugin archive for chat apps was dropped on 20.11: the one app
+// that took it wrote its own page and made up photos, while the same rules pasted as a prompt
+// filled the template exactly. Every file in dist/ is generated, so the skill folder stays the only place
 // where the instructions are written.
 // Usage: node scripts/build-dist.mjs [--check]
 // It also writes skills/wish-ops/references/poster-template.md from the theme.
@@ -56,7 +57,7 @@ export function buildSkillZip() {
 
 export function generate() {
   return {
-    'wish-ops-skill.zip': buildSkillZip(),
+    'wish-ops.skill': buildSkillZip(),
     'prompt.md': Buffer.from(buildPrompt()),
   };
 }

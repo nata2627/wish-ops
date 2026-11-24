@@ -47,11 +47,16 @@ Build the packages with `npm run dist`, or take them from `dist/`:
 | Chat | File | Where it goes |
 |---|---|---|
 | claude.ai | `dist/wish-ops.skill` | Settings, Capabilities: turn on code execution and file creation (Create and edit files). Then Customize, Skills (or Plugins), "+", Create skill, Upload a skill; works on the Free plan too |
-| ChatGPT | `dist/prompt.md` | a project: add the file under Sources and write "Follow the wish-ops prompt in the sources for every message" as the project instructions, then write the wishes in a new chat of the project. Without a project: a new chat with web search on, paste the prompt and the wishes in one message |
-| DeepSeek | `dist/prompt.md` | the same, with both Search and DeepThink on: without DeepThink it opens no store pages |
-| other chats | `dist/prompt.md` | the same, with web search on |
+| ChatGPT | `dist/prompt-chatgpt.md` | a project: add the file under Sources and write "Follow the wish-ops prompt in the sources for every message" as the project instructions, then write the wishes in a new chat of the project. Without a project: a new chat with web search on, paste the prompt and the wishes in one message |
+| DeepSeek | `dist/prompt-deepseek.md` | a new chat with both Search and DeepThink on (without DeepThink it opens no store pages), the prompt and the wishes in one message |
+| other chats | `dist/prompt.md` | a new chat with web search on, the prompt and the wishes in one message |
 
-ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. In November 2026 the prompt in a project filled the template exactly; pasted into a plain chat, it once did and once wrote its own page. Skills on paid ChatGPT plans are not tested.
+All prompts and the skill hold the same rules from `skills/wish-ops/references/chat-mode.md`. The ChatGPT and DeepSeek prompts add a part for how that chat's page tool works (`references/chat-chatgpt.md`, `references/chat-deepseek.md`), built in by `npm run dist`:
+
+- ChatGPT reads pages as text without image links, so its prompt makes the Shopify `.json` a required step and takes photo links only from text. When it could create a file it wrote a page of its own instead of the template, so its prompt allows only the code block. The rule to write about itself without grammatical gender comes first in its prompt, since ChatGPT broke it in the first lines of its answers.
+- DeepSeek can read a page's HTML (`view_source`) and search in it (`find`), so its prompt sends it to `og:image` and the JSON-LD price on every item page. Its server moves between countries, so its prompt checks every price's currency against the user's market. The page counts the title letters itself, so its prompt tells it not to spend time on that count.
+
+ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. In November 2026 the prompt in a project filled the template exactly; pasted into a plain chat, it once did and once wrote its own page. Skills on paid ChatGPT plans are not tested. The per-chat prompts were built on 24.11.2026 from the earlier test rounds and are not yet tested in the chats themselves.
 
 ## Use
 
@@ -80,8 +85,8 @@ The render page in `web/` (run `npm run serve`, open `/web/`) takes a `wishlist.
 ## Limitations
 
 - Shops closed for the user's country (Cloudflare "Access denied") are reported as not checked. Waiting or a browser does not help there.
-- Chats open fewer stores than the full version. Ozon, Wildberries and Avito refused all three chats tested; large stores often answer with 403, 503 or redirect loops. The chat then tries other shops, and a price seen only in search results is outlined on the poster and marked "search".
-- Only one of three chats tested sees photo links on store pages; the others read pages as text. Items without a photo get a gift box drawing: tap it to put your own photo there, then save the page.
+- Chats open fewer stores than the full version. Wildberries, Avito and the search pages of Ozon and Yandex Market refused all three chats tested (Ozon item pages opened in all three on 24.11.2026); large stores often answer with 403, 503 or redirect loops. The chat then tries other shops, and a price seen only in search results is outlined on the poster and marked "search".
+- Of three chats tested, claude.ai sees photo links on most store pages, DeepSeek finds them in the page source on some, and ChatGPT reads pages as text and rarely gets a photo link. Items without a photo get a gift box drawing: tap it to put your own photo there, then save the page.
 - A chat opens stores from a server in another country, so a store may show it that country's prices; the rules tell it to look for the right country's page.
 - Telegram shops work only in the full version.
 - Wildberries and Ozon prices depend on the region the store guesses from the IP address; personal discounts are not visible without logging in.

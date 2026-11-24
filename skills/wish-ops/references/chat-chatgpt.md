@@ -7,10 +7,12 @@ The ChatGPT part of the chat prompt, built into `dist/prompt-chatgpt.md` by `scr
 - Whenever it could make a file (plugin, plain chat once), it wrote a page of its own instead of the template; in a project with the prompt in Sources it filled the template exactly.
 - It wrote about itself with a gendered verb in the first lines of the answer, though the rule was in the text.
 - Ozon, Lamoda and Detsky Mir item pages open from it, Chitai-gorod without a price; Yandex Market answers 400.
+- With both photo sentences in its prompt it took the one for chats that put a sent photo on the poster (24.11), so its prompt carries only its own.
+- Its Preview runs the page with scripts, downloads files and shows few store photos; it also adds its own scripts and attributes to the page, which the save button now leaves out.
 
 ## how-to
 
-For ChatGPT. Best in a project: add this file under Sources, write "Follow the wish-ops prompt in the sources for every message" as the project instructions, then send your wishes in a new chat of the project with web search on. Without a project: copy everything below the line into a new chat with web search on and add your wishes in the same message. Wishes can be words, store links or screenshots, in any language. The answer is a poster in an html code block: Preview shows it; for photos and a PDF, save the block as `wishlist.html`, open it in a browser, print and choose "Save as PDF".
+For ChatGPT. Best in a project: add this file under Sources, write "Follow the wish-ops prompt in the sources for every message" as the project instructions, then send your wishes in a new chat of the project with web search on. Without a project: copy everything below the line into a new chat with web search on and add your wishes in the same message. Wishes can be words, store links or screenshots, in any language. The answer is a poster in an html code block: Preview shows it. For a PDF, tap PDF on the poster: a file downloads; open it in a browser and tap PDF there.
 
 ## top
 
@@ -22,7 +24,7 @@ In ChatGPT three rules come before all others:
 
 ## russia
 
-item pages of Ozon (`ozon.ru/product/...`, price and photo), Lamoda (`lamoda.ru/p/...`, photo) and Detsky Mir (price and photo) open from ChatGPT, Chitai-gorod item pages open without a price (24.11.2026). Their search pages do not open: find the item page through web search, then open it. Yandex Market does not open from ChatGPT (error 400): take its price from search results.
+item pages of Ozon (`ozon.ru/product/...`, price and photo), Lamoda (`lamoda.ru/p/...`, photo) and Detsky Mir (children's goods only; price and photo) open from ChatGPT, Chitai-gorod item pages open without a price (24.11.2026). Their search pages do not open: find the item page through web search, then open it. Yandex Market does not open from ChatGPT (error 400): take its price from search results.
 
 ## photos
 
@@ -35,7 +37,7 @@ item pages of Ozon (`ozon.ru/product/...`, price and photo), Lamoda (`lamoda.ru/
 
 ## page-line
 
-Add one line in the user's language that says: tap Preview above the block to see the poster; for the photos and a PDF, save the block as `wishlist.html`, open it in a browser, print and choose Save as PDF.
+Add one line in the user's language that says: Preview above the block shows the poster; for a PDF, tap PDF on the poster, a file downloads, open it in a browser and tap PDF again. In Russian it is the sentence from section "Fixed phrases".
 
 ## checklist
 

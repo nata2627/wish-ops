@@ -45,6 +45,7 @@ export function chatPart(id) {
 // `<!-- not <ids> -->...<!-- /not -->` is left out for those chats, text inside `only` is kept
 // only for them, and a slot takes the chat's section of that name. Markers stay inside one line;
 // a line left empty by them is dropped, so the text without a chat part reads as before.
+// phrases.ru.md marks its rows the same way.
 function tailor(text, id, sections = {}) {
   const used = new Set();
   const lines = text.split('\n');
@@ -60,9 +61,10 @@ function tailor(text, id, sections = {}) {
       .replace(/<!-- slot ([a-z-]+) -->/g, (marker, slot, at, whole) => {
         used.add(slot);
         const body = sections[slot] ?? '';
-        return body && at + marker.length < whole.length ? `${body} ` : body;
+        const lead = body && at > 0 && !/\s/.test(whole[at - 1]) ? ' ' : '';
+        return lead + (body && at + marker.length < whole.length ? `${body} ` : body);
       });
-    if (result.includes('<!--')) throw new Error(`unknown marker in chat-mode.md: ${line.slice(0, 80)}`);
+    if (result.includes('<!--')) throw new Error(`unknown marker: ${line.slice(0, 80)}`);
     if (result.trim()) out.push(result);
     else if (out.at(-1) === '' && lines[i + 1] === '') i += 1;
   }
@@ -72,7 +74,7 @@ function tailor(text, id, sections = {}) {
 }
 
 // One prompt for every language: the model answers in the language the user writes in.
-const HOW_TO = 'Copy everything below the line into a new chat that can search the web (or attach this file), then send your wishes in any language: words, store links or screenshots. The chat answers with a ready poster page: open it, then print and choose "Save as PDF".';
+const HOW_TO = 'Copy everything below the line into a new chat that can search the web (or attach this file), then send your wishes in any language: words, store links or screenshots. The chat answers with a ready poster page: open it in a browser and tap PDF on the poster.';
 
 // The chat rules, the template and the checklist in one text. Weaker models hold the first
 // and the last lines best: the contract opens it, the checklist ends it.
@@ -80,8 +82,9 @@ function chatBody(id, sections) {
   const chat = tailor(read('references/chat-mode.md'), id, sections).trim();
   const [rules, checklist] = chat.split(`\n${CHECKLIST}\n`);
   const template = demote(read('references/poster-template.md')).trim();
-  // Sentences the author chose in Russian; a retold version loses the tone (24.11).
-  const phrases = demote(read('references/phrases.ru.md')).trim();
+  // Sentences the author chose in Russian; a retold version loses the tone (24.11). Each chat
+  // gets only its own rows: with both photo sentences one chat took the wrong one (24.11).
+  const phrases = demote(tailor(read('references/phrases.ru.md'), id)).trim();
   return [rules.trim(), phrases, template, `${CHECKLIST}\n\n${checklist.trim()}`].join('\n\n') + '\n';
 }
 

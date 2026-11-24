@@ -30,6 +30,11 @@ test('chat skill: valid frontmatter, then the same text as the prompt', () => {
 
 // The generic prompt and one per chat part; every one of them is the whole chat version.
 const PROMPTS = [undefined, ...CHATS];
+// Fixed phrases, some marked for some chats only, like chat-mode.md.
+const PHRASE_ROWS = readFileSync(new URL('references/phrases.ru.md', SKILL), 'utf8').split('\n')
+  .map((line) => line.match(/^<!-- (not|only) ([a-z ]+) -->(.*)<!-- \/\1 -->$/)?.slice(1) ?? [undefined, '', line])
+  .map(([kind, ids, row]) => ({ kind, ids: ids.split(' '), row }))
+  .filter(({ row }) => /^\| [^C-]/.test(row));
 
 test('a prompt for every chat part, written to dist/', () => {
   assert.ok(CHATS.length >= 2);
@@ -48,7 +53,10 @@ for (const id of PROMPTS) test(`chat prompt${id ? ` for ${id}` : ''} is the chat
   assert.doesNotMatch(prompt, /extractor|curl|Chrome|price_source/, 'tool details of the full version');
   assert.ok(prompt.includes(readFileSync(new URL('references/poster-template.md', SKILL), 'utf8').split('## Page')[1].trim().split('\n')[0]));
   assert.doesNotMatch(prompt.replace(/^### Fixed phrases\n[\s\S]*?(?=\n## )/m, ''), /\p{Script=Cyrillic}/u, 'Cyrillic outside the fixed phrases');
-  for (const row of readFileSync(new URL('references/phrases.ru.md', SKILL), 'utf8').split('\n').filter((line) => /^\| [^C-]/.test(line))) assert.ok(prompt.includes(row), 'a fixed phrase is missing');
+  for (const { kind, ids, row } of PHRASE_ROWS) {
+    const meant = !kind || ids.includes(id) === (kind === 'only');
+    assert.equal(prompt.includes(row), meant, `fixed phrase ${meant ? 'missing' : 'meant for other chats'}: ${row.slice(0, 60)}`);
+  }
   assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);
   assert.doesNotMatch(prompt, /<!--/, 'a marker of chat-mode.md left in');
   assert.equal(prompt.split('\n---\n').length, 2, 'one line between the note for the person and the prompt');

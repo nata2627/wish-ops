@@ -39,6 +39,7 @@ test('chat prompt is the chat version: self-contained, in English, with the post
   assert.doesNotMatch(prompt, /^## (Two versions|Honest data|Where to search|Known behavior)/m, 'full-version text in the chat prompt');
   assert.doesNotMatch(prompt, /extractor|curl|Chrome|price_source/, 'tool details of the full version');
   assert.ok(prompt.includes(readFileSync(new URL('references/poster-template.md', SKILL), 'utf8').split('## Page')[1].trim().split('\n')[0]));
-  assert.doesNotMatch(prompt, /\p{Script=Cyrillic}/u);
+  assert.doesNotMatch(prompt.replace(/^### Fixed phrases\n[\s\S]*?(?=\n## )/m, ''), /\p{Script=Cyrillic}/u, 'Cyrillic outside the fixed phrases');
+  for (const row of readFileSync(new URL('references/phrases.ru.md', SKILL), 'utf8').split('\n').filter((line) => /^\| [^C-]/.test(line))) assert.ok(prompt.includes(row), 'a fixed phrase is missing');
   assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);
 });

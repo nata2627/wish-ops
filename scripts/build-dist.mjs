@@ -35,7 +35,9 @@ function chatBody() {
   const chat = read('references/chat-mode.md').trim();
   const [rules, checklist] = chat.split(`\n${CHECKLIST}\n`);
   const template = demote(read('references/poster-template.md')).trim();
-  return [rules.trim(), template, `${CHECKLIST}\n\n${checklist.trim()}`].join('\n\n') + '\n';
+  // Sentences the author chose in Russian; a retold version loses the tone (24.11).
+  const phrases = demote(read('references/phrases.ru.md')).trim();
+  return [rules.trim(), phrases, template, `${CHECKLIST}\n\n${checklist.trim()}`].join('\n\n') + '\n';
 }
 
 export function buildPrompt() {

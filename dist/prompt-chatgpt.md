@@ -106,9 +106,9 @@ When the user writes in Russian, these sentences go into the answer word for wor
 
 | Case | Sentence |
 |---|---|
-| the line about the page | Постер откроется по кнопке Preview над блоком. Чтобы получить PDF, нажми на постере PDF: скачается файл, открой его в браузере и снова нажми PDF. |
+| the line about the page | Постер откроется по кнопке Preview над блоком. Чтобы получить PDF, нажми на постере PDF, скачается файл. Открой его в браузере и снова нажми PDF. |
 | some items have no photo, and you cannot put a sent photo on the poster | Заглянули по ссылке, а картинку утащить не вышло. Нажми на коробочку на постере и выбери фото. |
-| PRINT_HINT on the poster | PDF делается в браузере: открой скачанный постер и нажми PDF там. Если файл не скачался, скачай постер из чата. |
+| PRINT_HINT on the poster | PDF делается в браузере. Открой скачанный постер и нажми PDF там, а если файл не скачался, скачай постер из чата. |
 
 ## Poster template
 

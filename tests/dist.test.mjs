@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { buildPrompt, chatSkill } from '../scripts/build-dist.mjs';
+import { CHATS, buildPrompt, chatPart, chatSkill } from '../scripts/build-dist.mjs';
 import { readZip } from '../src/zip.mjs';
 
 const DIST = new URL('../dist/', import.meta.url);
@@ -28,8 +28,16 @@ test('chat skill: valid frontmatter, then the same text as the prompt', () => {
   assert.ok(buildPrompt().endsWith(body));
 });
 
-test('chat prompt is the chat version: self-contained, in English, with the poster template', () => {
-  const prompt = buildPrompt();
+// The generic prompt and one per chat part; every one of them is the whole chat version.
+const PROMPTS = [undefined, ...CHATS];
+
+test('a prompt for every chat part, written to dist/', () => {
+  assert.ok(CHATS.length >= 2);
+  for (const id of CHATS) assert.equal(readFileSync(new URL(`prompt-${id}.md`, DIST), 'utf8'), buildPrompt(id));
+});
+
+for (const id of PROMPTS) test(`chat prompt${id ? ` for ${id}` : ''} is the chat version: self-contained, in English, with the poster template`, () => {
+  const prompt = buildPrompt(id);
   assert.doesNotMatch(prompt, /\]\((references\/)?[\w.-]+\.(md|json)\)/, 'link to a file the chat does not have');
   assert.doesNotMatch(prompt, /SKILL\.md|^## (Which mode|add|find|build|export|Setup|Report at the end)\b/m, 'a full-version section left in');
   assert.doesNotMatch(prompt, /read-page\.mjs|extract-product\.mjs|npm install/, 'command line steps left in');
@@ -42,4 +50,24 @@ test('chat prompt is the chat version: self-contained, in English, with the post
   assert.doesNotMatch(prompt.replace(/^### Fixed phrases\n[\s\S]*?(?=\n## )/m, ''), /\p{Script=Cyrillic}/u, 'Cyrillic outside the fixed phrases');
   for (const row of readFileSync(new URL('references/phrases.ru.md', SKILL), 'utf8').split('\n').filter((line) => /^\| [^C-]/.test(line))) assert.ok(prompt.includes(row), 'a fixed phrase is missing');
   assert.match(prompt, /Reply in the language of the user's messages|reply in the language of the user's messages/);
+  assert.doesNotMatch(prompt, /<!--/, 'a marker of chat-mode.md left in');
+  assert.equal(prompt.split('\n---\n').length, 2, 'one line between the note for the person and the prompt');
+});
+
+test('a chat part fills its slots and leaves out the text marked for other chats', () => {
+  const mode = readFileSync(new URL('references/chat-mode.md', SKILL), 'utf8');
+  const marked = (kind) => [...mode.matchAll(new RegExp(`<!-- ${kind} ([a-z ]+) -->(.*?)<!-- /${kind} -->`, 'g'))].map(([, ids, text]) => ({ ids: ids.split(' '), text }));
+  const generic = buildPrompt();
+  for (const { text } of marked('not')) assert.ok(generic.includes(text), 'the generic prompt lost text');
+  for (const id of CHATS) {
+    const prompt = buildPrompt(id);
+    const { name, sections } = chatPart(id);
+    assert.ok(prompt.startsWith(`# wish-ops prompt for ${name}\n\n${sections['how-to']}\n\n---\n`));
+    for (const [slot, body] of Object.entries(sections)) {
+      assert.ok(prompt.includes(body), `section ${slot} is missing`);
+      if (slot !== 'how-to') assert.ok(!generic.includes(body), `section ${slot} leaked into the generic prompt`);
+    }
+    for (const { ids, text } of marked('not')) assert.equal(prompt.includes(text), !ids.includes(id), `not ${ids}: ${text.slice(0, 40)}`);
+    assert.match(prompt.split('\n---\n')[1], /^\s*# Chat mode\n\nAnswer the user's first message with a finished wishlist poster\./);
+  }
 });

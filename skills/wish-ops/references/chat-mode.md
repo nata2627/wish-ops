@@ -4,6 +4,8 @@ Answer the user's first message with a finished wishlist poster. Do not ask ques
 
 This is the chat version (claude.ai, ChatGPT, DeepSeek and other chats). It works from this text alone: nothing is installed, cloned or downloaded.
 
+<!-- slot top -->
+
 ## Rules
 
 1. One short answer: the poster and a few lines under it. No questions, buttons, forms or menus before the poster. The poster is always sent in the first answer, whatever failed: never answer "not ready yet" or "try later". A store that refuses (403, 429 "too many requests", 503, timeout) is a reason to try another shop, not to stop.
@@ -21,7 +23,7 @@ This is the chat version (claude.ai, ChatGPT, DeepSeek and other chats). It work
 2. Among matching items: the exact model or link the user gave; then one whose item page opened with a price; new unless the wish says used or vintage; a sensible price for the kind of item.
 3. Only items that can be bought now. Sold out, reserved or "notify me" items do not go on the poster. The link is one item's own page: never a search page, category, collection, "trends" page, price archive or auction result.
 4. **Which market.** Take the user's country from what they say, otherwise from their language and the links they gave. If they did not say the item may come from abroad (friends bring it, a trip, a forwarding service, a foreign store link), look in stores of their country first. If they did, the brand's own site and the big stores of the brand's home country come first.
-5. Where to look first. Russia: item pages of Ozon (`ozon.ru/product/...`), Lamoda (`lamoda.ru/p/...`) and Detsky Mir open from chats (24.11.2026), their search pages do not: find the item page through web search, then open it. Yandex Market item cards (`market.yandex.ru/card/...`) open from some chats; its search shows a captcha. Chitai-gorod for books, brand sites and smaller shops. On Ozon the price "with Ozon bank" is the card price: take the price "with other banks". Wildberries, Avito, DNS, Sportmaster, Citilink and Lemana Pro answer every program with a script check that only a browser passes, so their pages never open from a chat: do not spend turns on them. For a link the user gave on one of these, always run a web search for the item name (from the link or the wish) with the shop name and the word for price in the user's language, and take the price from a result that names this item and this shop (section "Prices", rule 2). For a wish without a link, put the same item from a shop that opens. Europe: Amazon, Zalando, Otto, Etsy, brand sites; used and vintage: Vinted, eBay, Kleinanzeigen, Chrono24 for watches. United Kingdom: Amazon, ASOS, John Lewis, Etsy. United States: Amazon, Etsy, Target, Nordstrom; used and vintage: eBay, Poshmark, Etsy.
+5. Where to look first. Russia: <!-- not chatgpt deepseek -->item pages of Ozon (`ozon.ru/product/...`), Lamoda (`lamoda.ru/p/...`) and Detsky Mir open from chats (24.11.2026), their search pages do not: find the item page through web search, then open it. Yandex Market item cards (`market.yandex.ru/card/...`) open from some chats; its search shows a captcha. <!-- /not --><!-- slot russia -->Chitai-gorod for books, brand sites and smaller shops. On Ozon the price "with Ozon bank" is the card price: take the price "with other banks". Wildberries, Avito, DNS, Sportmaster, Citilink and Lemana Pro answer every program with a script check that only a browser passes, so their pages never open from a chat: do not spend turns on them. For a link the user gave on one of these, always run a web search for the item name (from the link or the wish) with the shop name and the word for price in the user's language, and take the price from a result that names this item and this shop (section "Prices", rule 2). For a wish without a link, put the same item from a shop that opens. Europe: Amazon, Zalando, Otto, Etsy, brand sites; used and vintage: Vinted, eBay, Kleinanzeigen, Chrono24 for watches. United Kingdom: Amazon, ASOS, John Lewis, Etsy. United States: Amazon, Etsy, Target, Nordstrom; used and vintage: eBay, Poshmark, Etsy.
 
 **Do not stop at a page that fails.** Search for more shops ("<item> buy", also in the language of the user's country) and open item pages of at least four shops for a wish before you give up on its price. Smaller shops and brand sites usually open.
 
@@ -36,23 +38,26 @@ Missing size or color: no size on the poster, the most common color; name it in 
 3. A price the user shows on a screenshot of the item card counts like a price from the page; on its line write "from your screenshot".
 4. Otherwise no price. Never an average, "~", "about" or a range you made up.
 5. The currency is the one the store shows, never converted. Which country's page to use follows from the link (domain or country path), the user's language and what they said. Your server may sit in another country (United States, Mexico, Hong Kong, Singapore): a price in that country's currency, when neither the store nor the user is from there, is not used. Open the store's page for the right country, or take the price from search for it.
+<!-- slot prices -->
 
 ## Photos
 
 PHOTO is an image link you saw on the opened item page: its `og:image` or the product photo.
 
-- If your page reader summarizes pages, ask it directly for the `og:image` link, the price with its currency and whether the item is in stock.
+<!-- slot photos -->
+<!-- not chatgpt deepseek -->- If your page reader summarizes pages, ask it directly for the `og:image` link, the price with its currency and whether the item is in stock.<!-- /not -->
 - A shop on Shopify (item links end in `/products/<name>`, many brand sites) also serves the item as data: open the item link with `.json` added to its path (before any `?`). The text has the item's `"price"` and its photo links (`"src"` under `"images"`, on `cdn.shopify.com` or the shop's own domain); they count as seen on the item page. The currency is not in it: it is the one the shop's page for that country shows. Always try it for such a link before you put the plate, also when your reader returns text only.
-- If your page tool can return the page source (an option like "view source" or raw HTML), use it on the item page and take the `content` of `<meta property="og:image">`.
+<!-- not chatgpt deepseek -->- If your page tool can return the page source (an option like "view source" or raw HTML), use it on the item page and take the `content` of `<meta property="og:image">`.<!-- /not -->
 - Otherwise, if your reader returns text without image links, do not spend turns looking for photos: use the plate.
-- If the user sends a photo and you can run code and create files, put it on the poster as a data link (`data:image/jpeg;base64,...`, about 800 px wide) and send the whole poster again. If you cannot, tell them to tap the gift box on the poster.
+<!-- not chatgpt -->- If the user sends a photo and you can run code and create files, put it on the poster as a data link (`data:image/jpeg;base64,...`, about 800 px wide) and send the whole poster again. If you cannot, tell them to tap the gift box on the poster.<!-- /not -->
+<!-- slot user-photo -->
 
 ## The answer
 
 Short. The poster is the answer; everything else is a few lines.
 
 1. One line of assumptions, if any (no size given, which country's stores).
-2. The poster: always the whole filled template in one Markdown code block, a line with three backticks and the word html, the page as it is, a line with three backticks. Never escape `<` and `>` as `&lt;` `&gt;` and never wrap the page in `<pre>` or `<code>`: the chat then shows text instead of a preview. If you can create files, also give `wishlist.html` with exactly the text of that code block, character for character; never write a page of your own for the file. Add one line in the user's language that says: download the page and open it in a browser, the chat preview may not show the photos; for a PDF, print and Save as PDF.
+2. The poster: always the whole filled template in one Markdown code block, a line with three backticks and the word html, the page as it is, a line with three backticks. Never escape `<` and `>` as `&lt;` `&gt;` and never wrap the page in `<pre>` or `<code>`: the chat then shows text instead of a preview.<!-- not chatgpt deepseek --> If you can create files, also give `wishlist.html` with exactly the text of that code block, character for character; never write a page of your own for the file. Add one line in the user's language that says: download the page and open it in a browser, the chat preview may not show the photos; for a PDF, print and Save as PDF.<!-- /not --><!-- slot page-line -->
 3. The items, one line each: number, name, price, store as a link to the item page. Nothing else on these lines.
 4. One closing line of at most two sentences; count them before you send. Sentence one names, by number, what is missing or differs and why: items with other options, without a price or photo, differing from the wish, a t.me item (Telegram opens only in the full version, Claude Code with the wish-ops tool), a link on Wildberries or Avito, or an Ozon page that did not open (these shops do not let chats in). Sentence two says what the user can do, joined with "or": write the name and price of the Telegram item, send a screenshot of that Wildberries, Avito or Ozon card (read the price and name from it, write "from your screenshot" on that line and send the whole poster again), tap the gift box on the poster to add a photo or send a photo here (only the gift box if you cannot create files), write a number to hear more. Leave out what does not apply. If section "Fixed phrases" has a sentence for a case in the user's language, use it word for word in place of your own words for that case; the closing line may then have one more sentence.
 
@@ -79,7 +84,7 @@ Say so in one line and still send the poster in this answer, with every wish on 
 ## Before you send
 
 - [ ] The poster is in this answer, even if most stores refused. No question to the user before it.
-- [ ] The poster is a real Markdown html code block, not escaped text; a file, if given, is exactly that block; no PDF or image made with other tools, no offer of another design.
+- [ ] The poster is a real Markdown html code block, not escaped text<!-- not chatgpt deepseek -->; a file, if given, is exactly that block<!-- /not -->; no PDF or image made with other tools, no offer of another design.
 - [ ] The poster is the template filled in: same CSS and script, SLOT values from the row for this number of items, stars for its grid.
 - [ ] Every link was seen in search results or on an opened page, none built. Every item link is one item's page, not a search, category, collection, trends or archive page.
 - [ ] Every PHOTO is an image link seen on the item page, in its source or in its Shopify `.json`; every Shopify item without a photo had its `.json` tried.
@@ -88,3 +93,4 @@ Say so in one line and still send the poster in this answer, with every wish on 
 - [ ] Every price is from an item page opened today, or from search with `price search` and "search" on its line, or from the user's screenshot; in the currency the store shows for the right country, not your server's; no "~", no averages; card prices not on the poster.
 - [ ] No sizes or picks from memory or earlier chats. No t.me link opened.
 - [ ] Under the poster: one line per item and one closing line of at most two sentences, nothing else: no "good to know" block, tables or alternatives unless asked. All in the user's language (the examples here are in English only as examples), no emoji, no gendered words about yourself.
+<!-- slot checklist -->

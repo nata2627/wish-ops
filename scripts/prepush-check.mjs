@@ -15,7 +15,7 @@ const HOME_PATH = '/' + 'Users/';
 
 const BINARY = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.pdf', '.woff', '.woff2', '.zip', '.skill', '.ico']);
 const WORK_FILES = /^(CLAUDE\.md|AGENTS\.md|\.claude\/|orchestration\/)/;
-const CYRILLIC_OK = /^(dist\/prompt\.md|skills\/wish-ops\/references\/phrases\.ru\.md|dist\/prompt\.ru\.md|web\/i18n\/ru\.json|tests\/fixtures\/|examples\/[^/]+\.ru\.json)$|^tests\/fixtures\//;
+const CYRILLIC_OK = /^(dist\/prompt(-[a-z]+)?\.md|skills\/wish-ops\/references\/phrases\.ru\.md|dist\/prompt\.ru\.md|web\/i18n\/ru\.json|tests\/fixtures\/|examples\/[^/]+\.ru\.json)$|^tests\/fixtures\//;
 const PLATFORMS_OK = /^(README\.md|skills\/|\.claude-plugin\/|dist\/)/;
 // Store pages saved as test input keep their own text: style rules do not apply, privacy rules do.
 const SAVED_PAGES = /^tests\/fixtures\/pages\//;

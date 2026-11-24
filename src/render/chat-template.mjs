@@ -13,11 +13,13 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wg
 // per letter in Unbounded capitals, with room to spare for wide ones (checked in tests).
 const TITLE_RULE = '.word{font-size:calc(min(13, 80 / var(--n, 8)) * 1cqw);}';
 // Chat-only parts: a price seen in search results, not on the item page, is outlined
-// instead of filled; a plate takes the user's own photo; the save button keeps those photos.
+// instead of filled; a plate takes the user's own photo; the buttons save the page and make the PDF.
 const CHAT_RULES = '.frame .plate{cursor:pointer;}'
   + '.price.search{background:none;box-shadow:inset 0 0 0 .14em var(--pink);color:var(--cream);}'
-  + '.save{position:fixed;right:16px;bottom:16px;z-index:1;font:500 15px var(--display);background:var(--pink-hot);color:var(--cream);border:0;border-radius:999px;padding:.8em 1.3em;cursor:pointer;box-shadow:0 8px 20px -8px rgba(47,58,36,.6);}'
-  + '@media print{.save{display:none;}}';
+  + '.tools{position:fixed;right:16px;bottom:16px;z-index:1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-width:min(380px,calc(100% - 32px));}'
+  + '.tools button{font:500 15px var(--display);background:var(--pink-hot);color:var(--cream);border:0;border-radius:999px;padding:.8em 1.3em;cursor:pointer;box-shadow:0 8px 20px -8px rgba(47,58,36,.6);}'
+  + '.hint{flex:1 1 100%;margin:0;font:14px/1.45 var(--display);background:var(--cream);color:var(--ink);border-radius:14px;padding:.8em 1em;box-shadow:0 8px 20px -8px rgba(47,58,36,.6);}'
+  + '@media print{.tools{display:none;}}';
 
 // Chats miscount letters (18 for a 24-letter title, 18.11) and give photo links that never
 // answer (no error, so no plate). Where scripts run, the page fixes both by itself;
@@ -25,17 +27,34 @@ const CHAT_RULES = '.frame .plate{cursor:pointer;}'
 // Two of three chats never see photo links (20.11), so a tap on a plate puts the user's own
 // photo there, scaled down so the saved page stays small. The page cannot write itself, so
 // the save button downloads a copy with the photos inside.
-const PAGE_SCRIPT = "document.querySelectorAll('.word').forEach((w)=>w.style.setProperty('--n',[...w.textContent.trim()].length));"
-  + "setTimeout(()=>document.querySelectorAll('.frame img').forEach((i)=>{if(!i.complete||!i.naturalWidth)i.onerror();}),8000);"
-  + "const save=document.querySelector('.save')||{};"
+// The script sits in the head so its error listener sees every photo that fails: chat previews
+// block most store photos, and a plate saved from there lost a photo that opens in a browser
+// (24.11), so the saved copy puts the original <img> back. One chat preview adds its own
+// scripts, styles and attributes to the page; the copy keeps only the poster's own parts, and
+// the script keeps its names in one block, away from the preview's scripts.
+// Printing works only in a browser tab: inside a chat preview the PDF button saves the page
+// and says to open it in a browser, where the store photos load too.
+const PAGE_SCRIPT = "{const me=document.currentScript;"
+  + "addEventListener('error',(e)=>{const f=e.target.parentNode;if(f&&f.classList&&f.classList.contains('frame'))f.dataset.img=e.target.outerHTML;},true);"
+  + "const run=()=>{const $=(s)=>document.querySelector(s),save=$('.save')||{},hint=$('.hint')||{};"
+  + "document.querySelectorAll('.word').forEach((w)=>w.style.setProperty('--n',[...w.textContent.trim()].length));"
+  + "setTimeout(()=>document.querySelectorAll('.frame img').forEach((i)=>{if(!i.complete||!i.naturalWidth)i.dispatchEvent(new Event('error'));}),8000);"
   + "document.addEventListener('click',(e)=>{const p=e.target.closest('.plate');if(!p)return;e.preventDefault();"
   + "const f=document.createElement('input');f.type='file';f.accept='image/*';"
   + "f.onchange=()=>{const m=new Image();m.onload=()=>{const k=Math.min(1,800/Math.max(m.width,m.height)),c=document.createElement('canvas');"
   + "c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);"
   + "const i=new Image();i.alt='';i.src=c.toDataURL('image/jpeg',.85);p.replaceWith(i);save.hidden=false;};m.src=URL.createObjectURL(f.files[0]);};f.click();});"
-  + "save.onclick=()=>{save.hidden=true;const a=document.createElement('a');"
-  + "a.href=URL.createObjectURL(new Blob(['<!doctype html>\\n'+document.documentElement.outerHTML],{type:'text/html'}));"
-  + "a.download='wishlist.html';a.click();save.hidden=false;};";
+  + "const own=(e)=>e===me||e.matches('meta[charset],meta[name=viewport],title,link[href*=\"fonts.googleapis\"]')||(e.localName==='style'&&e.textContent.startsWith(':root{--page'));"
+  + "const page=()=>{const body=[...document.querySelectorAll('.sheet,.tools')].map((n)=>{const c=n.cloneNode(true);"
+  + "c.querySelectorAll('.frame[data-img]').forEach((f)=>{if(f.querySelector('.plate'))f.innerHTML=f.dataset.img;f.removeAttribute('data-img');});"
+  + "c.querySelectorAll('.save,.hint').forEach((b)=>{b.hidden=true;});return c.outerHTML;});"
+  + "return '<!doctype html>\\n<html lang=\"'+(/[\\u0400-\\u04ff]/.test(document.title)?'ru':'en')+'\">\\n<head>\\n'+[...document.head.children].filter(own).map((e)=>e.outerHTML).join('\\n')+'\\n</head>\\n<body>\\n'+body.join('\\n')+'\\n</body>\\n</html>\\n';};"
+  + "const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([page()],{type:'text/html'}));a.download='wishlist.html';a.click();};"
+  + "save.onclick=download;"
+  + "($('.pdf')||{}).onclick=()=>{if(self===top){print();return;}download();hint.hidden=false;};};"
+  + "document.readyState==='loading'?addEventListener('DOMContentLoaded',run):run();}";
+
+export const pageScript = () => PAGE_SCRIPT;
 
 function minify(css) {
   return css
@@ -84,6 +103,7 @@ The poster is this page, filled in. Copy it exactly and replace only the CAPITAL
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TITLE</title>
+<script>${PAGE_SCRIPT}</script>
 <link rel="stylesheet" href="${FONTS}">
 <style>${posterCss(theme)}</style>
 </head>
@@ -94,8 +114,7 @@ STARS
 ITEMS
 <p class="foot">FOOTER</p>
 </main></div>
-<button class="save" hidden>SAVE</button>
-<script>${PAGE_SCRIPT}</script>
+<div class="tools"><p class="hint" hidden>PRINT_HINT</p><button class="save" hidden>SAVE</button><button class="pdf">PDF</button></div>
 </body>
 </html>
 \`\`\`
@@ -106,6 +125,8 @@ ITEMS
 - STARS: the star line for the grid of this poster (section "Stars").
 - ITEMS: one item block per item, in the user's order, each with its SLOT from section "Slots".
 - SAVE: "Save with photos" in the user's language. The button shows only after the user puts a photo on a plate.
+- PRINT_HINT: "PDF is made in a browser: open the downloaded poster and tap PDF there. If no file came, download the poster from the chat." in the user's language (in Russian the sentence from section "Fixed phrases"). It shows when PDF is tapped inside a chat window.
+- PDF stays as it is in every language.
 - FOOTER: "${strings.foot} · ${strings.foot_prices.replace('{dates}', 'Nov 17, 2026')}" in the user's language, with the date the prices were checked.
 
 ## Item

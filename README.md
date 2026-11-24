@@ -14,7 +14,7 @@ The demo uses invented stores and prices and CC0 photos ([CREDITS.md](CREDITS.md
 | What it needs | this repository, Node 20+, Google Chrome for shops that refuse programs | nothing: the skill text or one prompt |
 | How items are chosen | the agent shows options, the user picks each item | the chat picks the best match itself and lists alternatives under the poster |
 | Stores | any page the agent can open, including Telegram channels and shops that need a real browser | pages the chat's browsing tool can open |
-| Output | HTML, PDF, share link | an HTML page in the answer, printable to PDF |
+| Output | HTML, PDF, share link | an HTML page in the answer with a PDF button |
 
 Both versions follow the same price rule: a price is written only if it was seen that day on the store's own item page (or a Telegram post, full version), with the store, a link and the check date. A price that could not be checked stays empty with a reason; nothing is estimated.
 
@@ -56,7 +56,9 @@ All prompts and the skill hold the same rules from `skills/wish-ops/references/c
 - ChatGPT reads pages as text without image links, so its prompt makes the Shopify `.json` a required step and takes photo links only from text. When it could create a file it wrote a page of its own instead of the template, so its prompt allows only the code block. The rule to write about itself without grammatical gender comes first in its prompt, since ChatGPT broke it in the first lines of its answers.
 - DeepSeek can read a page's HTML (`view_source`) and search in it (`find`), so its prompt sends it to `og:image` and the JSON-LD price on every item page. Its server moves between countries, so its prompt checks every price's currency against the user's market. The page counts the title letters itself, so its prompt tells it not to spend time on that count.
 
-ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. In November 2026 the prompt in a project filled the template exactly; pasted into a plain chat, it once did and once wrote its own page. Skills on paid ChatGPT plans are not tested. The per-chat prompts were built on 24.11.2026 from the earlier test rounds and are not yet tested in the chats themselves.
+ChatGPT also takes plugin archives, but with the same rules packed as a plugin it wrote its own page and made up photo links, so the chat version for it is the prompt. In November 2026 the prompt in a project filled the template exactly; pasted into a plain chat, it once did and once wrote its own page. Skills on paid ChatGPT plans are not tested. The per-chat prompts were tested in the chats once, on 24.11.2026, with two messages each; the PDF button and the changes made after that test are not yet tested there.
+
+The poster from a chat is a page with two buttons. A tap on a gift box puts your own photo there, and "Save with photos" downloads the page with them. PDF prints the poster to one 210 x 384 mm sheet, but printing works only in a browser tab: inside a chat preview the button downloads the page and asks to open it in a browser, where the store photos load too. The downloaded page keeps only the poster's own code, without what a chat preview adds to it.
 
 ## Use
 
@@ -85,8 +87,8 @@ The render page in `web/` (run `npm run serve`, open `/web/`) takes a `wishlist.
 ## Limitations
 
 - Shops closed for the user's country (Cloudflare "Access denied") are reported as not checked. Waiting or a browser does not help there.
-- Chats open fewer stores than the full version. Wildberries, Avito and the search pages of Ozon and Yandex Market refused all three chats tested (Ozon item pages opened in all three on 24.11.2026); large stores often answer with 403, 503 or redirect loops. The chat then tries other shops, and a price seen only in search results is outlined on the poster and marked "search".
-- Of three chats tested, claude.ai sees photo links on most store pages, DeepSeek finds them in the page source on some, and ChatGPT reads pages as text and rarely gets a photo link. Items without a photo get a gift box drawing: tap it to put your own photo there, then save the page.
+- Chats open fewer stores than the full version. Wildberries item pages, Avito and the search pages of Ozon and Yandex Market refused all three chats tested (Ozon item pages opened in all three on 24.11.2026); large stores often answer with 403, 503 or redirect loops. Wildberries items are read from the store's open storage instead (name, price history, photo): on 24.11.2026 two of three chats did it. The chat then tries other shops, and a price seen only in search results is outlined on the poster and marked "search".
+- Of three chats tested, claude.ai sees photo links on most store pages, DeepSeek finds them in the page source on some, and ChatGPT reads pages as text and rarely gets a photo link. Items without a photo get a gift box drawing: tap it to put your own photo there, then save the page or tap PDF. Chat previews block many store photos that a browser shows, so the poster is best checked and printed in a browser.
 - A chat opens stores from a server in another country, so a store may show it that country's prices; the rules tell it to look for the right country's page.
 - Telegram shops work only in the full version.
 - Wildberries and Ozon prices depend on the region the store guesses from the IP address; personal discounts are not visible without logging in.

@@ -37,7 +37,7 @@ item pages of Ozon (`ozon.ru/product/...`, price and photo), Lamoda (`lamoda.ru/
 
 ## page-line
 
-Add one line in the user's language that says: Preview above the block shows the poster; for a PDF, tap PDF on the poster, a file downloads, open it in a browser and tap PDF again. In Russian it is the sentence from section "Fixed phrases".
+Add one line in the user's language that says: the poster is in Preview; for a PDF, tap PDF and open the downloaded file in a browser. In Russian it is the sentence from section "Fixed phrases".
 
 ## checklist
 

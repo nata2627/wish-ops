@@ -33,7 +33,7 @@ ITEMS
 - STARS: the star line for the grid of this poster (section "Stars").
 - ITEMS: one item block per item, in the user's order, each with its SLOT from section "Slots".
 - SAVE: "Save with photos" in the user's language. The button shows only after the user puts a photo on a plate.
-- PRINT_HINT: "PDF is made in a browser: open the downloaded poster and tap PDF there. If no file came, download the poster from the chat." in the user's language (in Russian the sentence from section "Fixed phrases"). It shows when PDF is tapped inside a chat window.
+- PRINT_HINT: "Open the poster in a browser and tap PDF there." in the user's language (in Russian the sentence from section "Fixed phrases"). It shows when PDF is tapped inside a chat window.
 - PDF stays as it is in every language.
 - FOOTER: "tap an item to open the store · prices as of Nov 17, 2026" in the user's language, with the date the prices were checked.
 

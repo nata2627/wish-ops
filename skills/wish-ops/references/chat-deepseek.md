@@ -45,7 +45,7 @@ item pages of Ozon (`ozon.ru/product/...`, price; try `view_source` for the phot
 
 ## page-line
 
-Add one line in the user's language that says: Run above the block shows the poster; for a PDF, download the block with the button above it, open the file in a browser and tap PDF on the poster; gift boxes there take your own photos. In Russian it is the sentence from section "Fixed phrases".
+Add one line in the user's language that says: the poster is in Run; for a PDF, download the block and open it in a browser. In Russian it is the sentence from section "Fixed phrases".
 
 ## checklist
 

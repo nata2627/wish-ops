@@ -82,3 +82,11 @@ test('plugin and marketplace manifests point at this package and its skill', () 
   assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[pkg.name, './']]);
   assert.ok(existsSync(join(SKILLS, plugin.name, 'SKILL.md')));
 });
+
+test('workspace skills manifest points at the skills directory', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../.agents/skills.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(manifest.entries) && manifest.entries.length > 0);
+  const paths = manifest.entries.map((entry) => entry.path);
+  assert.ok(paths.includes('skills'));
+  assert.ok(existsSync(new URL('../skills/wish-ops/SKILL.md', import.meta.url)));
+});

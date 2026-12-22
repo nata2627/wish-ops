@@ -1,10 +1,10 @@
 # Setup
 
-For the full version only, in Claude Code, Codex and other agents with a shell. In claude.ai, ChatGPT and other chats nothing is installed: use the chat version ([chat-mode.md](chat-mode.md)).
+For the full version only, in Claude Code, Antigravity, Codex and other agents with a shell. In claude.ai, ChatGPT and other chats nothing is installed: use the chat version ([chat-mode.md](chat-mode.md)).
 
 ## Find the tool
 
-1. Two folders up from `SKILL.md` (`skills/wish-ops/../..`): present when the skill was installed as a Claude Code plugin or the repository was cloned. Use this path as `WISH_OPS`.
+1. Two folders up from `SKILL.md` (`skills/wish-ops/../..`): present when the skill was installed as a Claude Code plugin or the repository was cloned (in Antigravity, `.agents/skills.json` loads `skills/wish-ops/SKILL.md` automatically from a cloned repository). Use this path as `WISH_OPS`.
 2. A copy the user already has: ask once where it is.
 3. Otherwise offer once to clone the repository into a folder the user chooses, then use it as `WISH_OPS`. If the user does not want it, use the chat version.
 

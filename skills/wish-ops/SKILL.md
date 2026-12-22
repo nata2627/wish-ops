@@ -14,7 +14,7 @@ Reply in the language of the user's messages. Poster `locale` is `ru` or `en`: t
 
 ## Two versions
 
-- **Full version**: Claude Code, Codex and other agents where the wish-ops command line tool is installed (section "Setup"). It reads store pages with its own tools, Telegram shops included, opens shops that refuse programs in Chrome, lets the user choose between options and renders HTML, PDF and a share link.
+- **Full version**: Claude Code, Antigravity, Codex and other agents where the wish-ops command line tool is installed (section "Setup"). It reads store pages with its own tools, Telegram shops included, opens shops that refuse programs in Chrome, lets the user choose between options and renders HTML, PDF and a share link.
 - **Chat version**: claude.ai, ChatGPT, DeepSeek and other chats, and any session where `$WISH_OPS/bin/wish-ops.mjs` is not on this computer. Only this text is used: nothing is installed, cloned or downloaded, and you do not ask the user to. It does not read Telegram and cannot check shops that block the chat's browsing tool; it builds the poster in one pass. Follow [references/chat-mode.md](references/chat-mode.md) for the whole session.
 
 Decide once at the start, by looking for `$WISH_OPS/bin/wish-ops.mjs`.
@@ -47,7 +47,7 @@ These modes are the full version. The chat version does them in one pass, see [r
 For each wish:
 
 1. Pick stores for the user's country from [references/sources.md](references/sources.md). Cover at least two store types when they make sense (a marketplace and a brand site, or new and secondhand).
-2. Search with your web search tool. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
+2. Search with your web search tool. If the search tool returns redirect links instead of direct store URLs, follow the redirect to the real store URL before opening it. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
    ```bash
    node "$WISH_OPS/scripts/read-page.mjs" "https://www.ozon.ru/search/?text=<words>"
    ```

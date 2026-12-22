@@ -10,7 +10,7 @@ The demo uses invented stores and prices and CC0 photos ([CREDITS.md](CREDITS.md
 
 | | Full version | Chat version |
 |---|---|---|
-| Where | Claude Code; Codex, Gemini CLI and other agents with a shell (not tested) | claude.ai, ChatGPT, DeepSeek and other chats |
+| Where | Claude Code, Antigravity; Codex, Gemini CLI and other agents with a shell (not tested) | claude.ai, ChatGPT, DeepSeek and other chats |
 | What it needs | this repository, Node 20+, Google Chrome for shops that refuse programs | nothing: the skill text or one prompt |
 | How items are chosen | the agent shows options, the user picks each item | the chat picks the best match itself and lists alternatives under the poster |
 | Stores | any page the agent can open, including Telegram channels and shops that need a real browser | pages the chat's browsing tool can open |
@@ -23,7 +23,7 @@ Both versions follow the same price rule: a price is written only if it was seen
 ### Claude Code
 
 ```
-/plugin marketplace add OWNER/wish-ops
+/plugin marketplace add nata2627/wish-ops
 /plugin install wish-ops@wish-ops
 ```
 
@@ -35,6 +35,17 @@ npx playwright install chromium
 ```
 
 The skill finds the tool two folders up from its `SKILL.md`; if dependencies are missing it says how to install them ([setup.md](skills/wish-ops/references/setup.md)).
+
+### Antigravity
+
+```bash
+git clone https://github.com/nata2627/wish-ops.git
+cd wish-ops
+npm install
+npx playwright install chromium
+```
+
+Open the cloned `wish-ops` folder in Antigravity (`agy`). The repository includes `.agents/skills.json`, which loads `skills/wish-ops/SKILL.md` automatically, so you can write your wishes right away. Google Chrome is optional: it is used only for stores that refuse plain requests.
 
 ### Other agents with a shell (not tested)
 

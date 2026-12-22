@@ -6,7 +6,7 @@
     "no_image": "no photo"
   },
   "ui": {
-    "lead": "Paste the wishlist JSON from the chat and get a poster to print or send.",
+    "lead": "Paste the wishlist JSON (from the full version or a chat) and get a poster to print or send.",
     "input_label": "Wishlist JSON",
     "placeholder": "{ \"version\": 1, \"title\": \"Wishlist\", ... }",
     "example": "Load example",

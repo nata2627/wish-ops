@@ -14,7 +14,7 @@ The demo uses invented stores and prices and CC0 photos ([CREDITS.md](CREDITS.md
 | What it needs | this repository, Node 20+, Google Chrome for shops that refuse programs | nothing: the skill text or one prompt |
 | How items are chosen | the agent shows options, the user picks each item | the chat picks the best match itself and lists alternatives under the poster |
 | Stores | any page the agent can open, including Telegram channels and shops that need a real browser | pages the chat's browsing tool can open |
-| Output | HTML, PDF, share link | an HTML page in the answer with a PDF button |
+| Output | HTML, ready PDF built automatically from HTML, share link | an HTML page in the answer with a PDF button |
 
 Both versions follow the same price rule: a price is written only if it was seen that day on the store's own item page (or a Telegram post, full version), with the store, a link and the check date. A price that could not be checked stays empty with a reason; nothing is estimated.
 
@@ -75,18 +75,18 @@ The poster from a chat is a page with two buttons. A tap on a gift box puts your
 
 Write the wishes in plain words, for example: "a small vintage Seiko watch, white linen shirt size M, Kindle Paperwhite, a handmade mug; delivery to Germany".
 
-The full version asks you to pick between options for each wish, then:
+The full version asks you to pick between options for each wish, then renders both `output/wishlist.html` and a ready `output/wishlist.pdf` directly from the HTML via Playwright Chromium (no manual browser print step needed):
 
 ```bash
-node bin/wish-ops.mjs build wishlist.json            # HTML and PDF in output/
+node bin/wish-ops.mjs build wishlist.json            # builds HTML and PDF in output/
 node bin/wish-ops.mjs build wishlist.json --cutout   # photos cut out of their background (optional, Python rembg)
-node bin/wish-ops.mjs share wishlist.json --base <page-url>
+node bin/wish-ops.mjs share wishlist.json --base https://nata2627.github.io/wish-ops/web/
 node bin/wish-ops.mjs validate wishlist.json
 ```
 
 `wishlist.json` is described in [wishlist-format.md](skills/wish-ops/references/wishlist-format.md) and [the schema](schema/wishlist.schema.json).
 
-The render page in `web/` (run `npm run serve`, open `/web/`) takes a `wishlist.json`, shows the poster, prints it to PDF and makes a share link. The link carries the whole list in its `#` part, compressed, so nothing is stored on a server.
+The render page in `web/` (hosted at `https://nata2627.github.io/wish-ops/web/`, or locally via `npm run serve`) takes a `wishlist.json` from either the full version or a chat, shows the poster, prints it to PDF and makes a share link. The link carries the whole list in its `#` part, compressed, so nothing is stored on a server.
 
 ## How it works
 

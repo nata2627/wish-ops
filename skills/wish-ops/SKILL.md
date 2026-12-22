@@ -76,13 +76,13 @@ When every wish is `chosen` or `skipped`:
 
 1. Write `wishlist.json` in the user's working folder. Ask for a title only if the user did not give one; default is the word "Wishlist" in the poster language.
 2. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire. Prefer a plain photo of the item: marketplace cards often open with an infographic (big text, icons, badges), so take the next photo from the page when the first one has text on it.
-3. Validate, then render a preview:
+3. Validate, then render the HTML and PDF:
    ```bash
    node "$WISH_OPS/bin/wish-ops.mjs" validate wishlist.json
-   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output --no-pdf
+   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output
    ```
-   A validation error names the field and what was expected: fix the JSON, never the check.
-4. Tell the user where the HTML is and ask if anything should change: order, names, notes, a different photo.
+   `build` writes `output/wishlist.html` and creates `output/wishlist.pdf` from that HTML automatically via Playwright Chromium (one 210 x 384 mm sheet, no margins, no manual browser printing needed). Add `--no-pdf` only if the user asks for a fast HTML-only preview. A validation error names the field and what was expected: fix the JSON, never the check.
+4. Tell the user where the HTML and PDF are and ask if anything should change: order, names, notes, a different photo.
 
 The layout follows the number of items (grids for 2, 4, 6, 9, 12, 16; more than 16 continue on a second sheet). `--layout 2|4|6|9|12|16` forces a grid. `--cutout` removes photo backgrounds if the optional rembg part is installed; if it is not, the command prints how to install it. Offer it once, do not insist.
 
@@ -90,10 +90,10 @@ The layout follows the number of items (grids for 2, 4, 6, 9, 12, 16; more than 
 
 ```bash
 node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output
-node "$WISH_OPS/bin/wish-ops.mjs" share wishlist.json
+node "$WISH_OPS/bin/wish-ops.mjs" share wishlist.json --base https://nata2627.github.io/wish-ops/web/
 ```
 
-`build` writes `output/wishlist.html` and `output/wishlist.pdf` (one sheet 210 x 384 mm, no margins). `share` prints a link that carries the wishlist in its hash: nothing is uploaded anywhere. Without `--base` the link points to the page from `npm run serve` and opens only on this computer; pass `--base <render page address>` for a link friends can open. The link holds only what the poster shows, without local photos, so friends see store photos by link and a plate where a store blocks them. Say this when you hand over the link.
+`build` writes `output/wishlist.html` and prints `output/wishlist.pdf` directly from the HTML via Playwright Chromium (one sheet 210 x 384 mm, no margins). `share` prints a link that carries the wishlist in its hash: nothing is uploaded anywhere. Without `--base` the link points to the local page from `npm run serve` and opens only on this computer; pass `--base https://nata2627.github.io/wish-ops/web/` (or another hosted render page address) for a link friends can open. The link holds only what the poster shows, without local photos, so friends see store photos by link and a plate where a store blocks them. Say this when you hand over the link.
 
 ## Report at the end
 

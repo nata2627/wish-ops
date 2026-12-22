@@ -14,7 +14,7 @@ const EM_DASH = String.fromCodePoint(0x2014);
 const HOME_PATH = '/' + 'Users/';
 
 const BINARY = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.pdf', '.woff', '.woff2', '.zip', '.skill', '.ico']);
-const WORK_FILES = /^(CLAUDE\.md|AGENTS\.md|\.claude\/|orchestration\/)/;
+const WORK_FILES = /^(CLAUDE\.md|AGENTS\.md|STATE\.md|\.claude\/|orchestration\/|runs\/|\.harness-backup\/|scripts\/harness\/|\.agents\/(hooks\.json|harness\.json|skills\/|agents\/))/;
 const CYRILLIC_OK = /^(dist\/prompt(-[a-z]+)?\.md|skills\/wish-ops\/references\/phrases\.ru\.md|dist\/prompt\.ru\.md|web\/i18n\/ru\.json|tests\/fixtures\/|examples\/[^/]+\.ru\.json)$|^tests\/fixtures\//;
 const PLATFORMS_OK = /^(README\.md|skills\/|\.claude-plugin\/|dist\/)/;
 // Store pages saved as test input keep their own text: style rules do not apply, privacy rules do.

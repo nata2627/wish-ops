@@ -67,6 +67,11 @@ test('platform names only where installation is described', () => {
 
 test('work files and secrets are rejected', () => {
   assert.deepEqual(checkFile('orchestration/PLAN.md', Buffer.from('plan')), ['work file must not be committed']);
+  assert.deepEqual(checkFile('STATE.md', Buffer.from('state')), ['work file must not be committed']);
+  assert.deepEqual(checkFile('runs/AUDIT.md', Buffer.from('audit')), ['work file must not be committed']);
+  assert.deepEqual(checkFile('scripts/harness/state_check.py', Buffer.from('x')), ['work file must not be committed']);
+  assert.deepEqual(checkFile('.agents/hooks.json', Buffer.from('{}')), ['work file must not be committed']);
+  assert.deepEqual(checkFile('.agents/skills.json', Buffer.from('{"entries":[{"path":"skills"}]}\n')), []);
   assert.deepEqual(checkFile('.env', Buffer.from('X=1')), ['looks like a secrets file']);
   assert.deepEqual(checkFile('src/k.mjs', Buffer.from(`const k = 'AKIA${'A'.repeat(16)}';`)), ['possible AWS key']);
 });

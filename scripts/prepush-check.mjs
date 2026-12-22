@@ -46,7 +46,7 @@ const REQUEST_PHRASES = [
 ];
 const AI_AUTHOR = /\b(generated|written|created|made|authored|produced) (by|with|using) (an? )?(ai|llm|assistant|claude|chatgpt|gpt|codex|gemini|copilot)\b|\bco-authored-by\b|\bgenerated with\b/i;
 const PLATFORM_NAMES = /\b(claude code|claude\.ai|claude|codex|chatgpt|deepseek|gemini)\b/i;
-const COMMIT_AI_WORDS = /\b(claude|gpt|chatgpt|ai|llm|assistant|generated|copilot)\b/i;
+const COMMIT_AI_WORDS = /\b(claude|gpt|ai|llm|assistant|generated|copilot)\b/i;
 
 function readList(root, name) {
   const file = join(root, 'orchestration', name);

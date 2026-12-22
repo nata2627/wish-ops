@@ -32,6 +32,7 @@ test('trailer and AI words in commit fail', () => {
   const problems = checkCommitMessage('Fix layout\n\nCo-Authored-By: Someone <x@example.com>');
   assert.ok(problems.includes('mentions AI authorship'));
   assert.ok(checkCommitMessage('Tune AI prompt').includes('mentions "AI"'));
+  assert.deepEqual(checkCommitMessage('Update ChatGPT prompt rules'), []);
 });
 
 test('clean file passes', () => {

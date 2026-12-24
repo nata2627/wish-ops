@@ -23,7 +23,7 @@ Chromium is used for PDF output. For shops that refuse plain requests the extrac
 
 ## Optional: background removal
 
-`build --cutout` cuts photos out of their background with rembg in Python (model u2net, 176 MB downloaded on first use), cleans noisy edges, adds a vinyl sticker outline (all themes enable it by default; pass `--stroke-px 0` to disable or `--stroke-px 10` to adjust) and resizes images for smooth PDF scrolling.
+`build --cutout` cuts photos out of their background with rembg in Python (model u2net with alpha matting, 176 MB downloaded on first use), cleans noisy edges and resizes images for smooth PDF scrolling. Dark theme `pine-gold` enables a vinyl sticker outline by default (`--stroke-px 0` turns it off); light themes (`sage-collage`, `cream-minimal`) leave cutouts unstroked unless you pass `--stroke` (or `--stroke-px 10`).
 
 - macOS / Linux: `python3 -m venv .venv && .venv/bin/pip install "rembg[cpu]"`
 - Windows (PowerShell, Python 3.10 to 3.12 recommended): `python -m venv .venv && .venv\Scripts\pip install "rembg[cpu]"`

@@ -39,9 +39,9 @@ These modes are the full version. The chat version does them in one pass, see [r
 
 ## interview: help figure out what they actually want
 
-Use this only when the user has not brought a concrete list yet (or asks to brainstorm). Skip straight to `add` when they already have wishes or links.
+Use this only when the user has not brought a concrete list yet (or asks to brainstorm). Skip straight to `add` when they already have wishes or links, and keep it brief once they name a direction (no questionnaire filler).
 
-Talk like a friend catching up over coffee, not a questionnaire. Ask 1 or 2 natural, open questions per turn so the user can talk freely about themselves:
+Talk like a friend catching up over coffee. Ask 1 or 2 natural, open questions per turn so the user can talk freely about themselves:
 
 - How does a typical weekday or weekend go, and what small daily things annoy them or could feel much nicer?
 - What matters more in a gift for them: pure function and daily usefulness, or aesthetics, form and emotion?
@@ -107,23 +107,23 @@ When a wish is an exact link or a named model, verify it directly. When a wish i
 
 ## build: render the poster
 
-When every wish is `chosen` or `skipped` (or the user asks for a draft):
+When every wish is `chosen` or `skipped` (or the user asks for a draft), **read and follow [references/build-guide.md](references/build-guide.md) step by step**. Key rules:
 
 1. **Quick poster check before writing JSON** (one short message if not already discussed):
    - title and theme (`sage-collage` pastel green, `pine-gold` dark evergreen and gold for holidays/winter, `cream-minimal` light neutral paper);
    - whether 1 or 2 priority items should carry a sticker `badge` (e.g. "Top pick" or the user's own short callout, no raw emoji);
    - whether any items only make sense together as a set (`bundle`, e.g. MagSafe case + charger + wallet; place bundled items next to each other in `items[]` with the same `bundle` title so they sit in one row with a frame).
-2. **Write human names and crisp notes in `wishlist.json`:**
-   - `name` says what the item actually is in plain words a friend understands at a glance (e.g. "Electric toothbrush Philips", "Replacement blades OneBlade", "Percussion massager Xiaomi"), not a raw store title or cryptic model code. Keep it short (~20-35 characters).
-   - `note` holds the exact model, variant, pack size or store card price (e.g. "Sonicare 5300 · black", "6 135 RUB with Ozon Card"), kept concise (~30-40 characters) because it renders as a pill under the name.
-3. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire. Prefer a clean product photo: marketplace cards often open with an infographic (big text, icons, badges), so pick the clean photo from the gallery instead.
+2. **Check `rembg` before the first build.** Never silently ship a poster of white rectangles when `rembg` is missing; confirm with the user first (details in [references/build-guide.md](references/build-guide.md)).
+3. **Write human names, crisp notes and verified photos:**
+   - `name` says what the item actually is in plain words (~20-35 chars); `note` holds exact model, size, color or store card price (~30-40 chars).
+   - Verify every photo in `images/<id>.<ext>` matches the chosen item and exact color, has no marketplace infographic, and carries over existing local cutouts when updating an older list.
 4. Validate, then render HTML, PDF and a PNG preview:
    ```bash
    node "$WISH_OPS/bin/wish-ops.mjs" validate wishlist.json
-   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output --preview
+   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output --cutout --preview
    ```
-   `build` writes `output/wishlist.html`, prints `output/wishlist.pdf` via Playwright Chromium (210 x 384 mm, no margins), checks the layout for overlaps or broken images, and saves `output/wishlist.png` with `--preview`. Add `--cutout` to remove backgrounds when `rembg` is installed (all themes add a vinyl sticker outline by default; pass `--stroke-px 0` to turn it off). If a clear/glass item looks damaged after cutout, set `"cutout": false` on that item or pick a cleaner photo. A validation error names the field and what was expected: fix the JSON, never the check.
-5. **Visual self-check (required).** Open `output/wishlist.png` yourself before showing the result to the user. Check every card: no unexpected gift-box placeholders, no torn or half-eaten cutouts, no infographic text on photos, no clipped or overlapping labels, readable contrast. Fix any defect and rebuild before delivering.
+   `build` writes `output/wishlist.html`, prints `output/wishlist.pdf` via Playwright Chromium (210 x 384 mm, no margins), checks the layout for overlaps or broken images, and saves `output/wishlist.png` with `--preview`. `pine-gold` adds a vinyl sticker outline by default (`--stroke-px 0` disables it); light themes (`sage-collage`, `cream-minimal`) render clean cutouts with no outline by default (`--stroke` adds one). Set `"cutout": false` on items that are already clean transparent PNGs or clear/glass objects that look better uncut.
+5. **Visual self-check (required).** Inspect both the cutouts and `output/wishlist.png` yourself before showing the result to the user (no placeholders, exact color/item match, clean cutout edges, no clipped or overlapping labels). Never copy `chat-mode.md` lines ("tap the gift box", "PDF button in HTML") into a full-version reply.
 6. Tell the user where the HTML and PDF are and ask if anything should change: order, theme, names, notes, badges, bundles or a different photo.
 
 Rows balance automatically for any count from 1 to 16 items (e.g. 5 as 2+1+2, 7 as 2+3+2, 10 as 2+3+3+2 or grouped around bundles) so no single item hangs alone on the bottom row. `--layout 2|4|6|9|12|16` forces a grid capacity.

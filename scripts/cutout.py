@@ -37,8 +37,8 @@ def parse_hex_color(value):
     return tuple(int(text[i : i + 2], 16) for i in (0, 2, 4))
 
 
-def clean_alpha(img, threshold=24, min_island_ratio=0.02, max_hole_ratio=0.12):
-    """Drop tiny noisy islands and fill small interior holes (like white stripes on packaging)."""
+def clean_alpha(img, threshold=24, min_island_ratio=0.02):
+    """Drop tiny disconnected noise islands without filling interior gaps (which hold black zeroed RGB)."""
     if np is None or ndimage is None:
         return img
     arr = np.array(img)
@@ -57,20 +57,6 @@ def clean_alpha(img, threshold=24, min_island_ratio=0.02, max_hole_ratio=0.12):
                 keep[idx] = True
         mask = keep[labels]
         alpha = np.where(mask, alpha, 0).astype(np.uint8)
-
-    # Fill small enclosed holes without closing intentional openings such as mug handles or rings.
-    filled = ndimage.binary_fill_holes(mask)
-    holes = filled & ~mask
-    if holes.any():
-        obj_area = float(mask.sum())
-        hole_labels, hcount = ndimage.label(holes)
-        hole_sizes = ndimage.sum(holes, hole_labels, range(1, hcount + 1))
-        fill_mask = np.zeros_like(mask)
-        for idx, sz in enumerate(hole_sizes, start=1):
-            if sz <= obj_area * max_hole_ratio:
-                fill_mask |= hole_labels == idx
-        if fill_mask.any():
-            alpha = np.where(fill_mask, 255, alpha).astype(np.uint8)
 
     arr[:, :, 3] = alpha
     return Image.fromarray(arr, "RGBA")
@@ -139,6 +125,7 @@ def main():
     parser.add_argument("--stroke", type=float, default=0)
     parser.add_argument("--stroke-color", default="#fffaf4")
     parser.add_argument("--max-size", type=int, default=800)
+    parser.add_argument("--no-matting", action="store_true")
     parser.add_argument("--postprocess-only", action="store_true")
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
@@ -164,7 +151,22 @@ def main():
         t = time.perf_counter()
         with open(src, "rb") as f:
             data = f.read()
-        cut = data if args.postprocess_only else remove(data, session=session)
+        if args.postprocess_only:
+            cut = data
+        elif args.no_matting:
+            cut = remove(data, session=session)
+        else:
+            try:
+                cut = remove(
+                    data,
+                    session=session,
+                    alpha_matting=True,
+                    alpha_matting_foreground_threshold=240,
+                    alpha_matting_background_threshold=10,
+                    alpha_matting_erode_size=10,
+                )
+            except Exception:
+                cut = remove(data, session=session)
         out_img = process_cutout(
             cut,
             stroke_px=args.stroke,

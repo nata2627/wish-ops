@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +31,16 @@ function assertRembg(python) {
   }
 }
 
+function resolveModelHome(model, env = process.env) {
+  if (env.U2NET_HOME) return env.U2NET_HOME;
+  const home = homedir();
+  const standard = join(home, '.u2net', `${model}.onnx`);
+  if (existsSync(standard)) return join(home, '.u2net');
+  const altDir = join(home, '.rembg', 'models', model);
+  if (existsSync(join(altDir, `${model}.onnx`))) return altDir;
+  return null;
+}
+
 // images: {id: data URI}. Returns the same ids with PNG cutouts. Results are cached by input hash and options.
 export function cutoutImages(images, { model = 'u2net', stroke = 0, strokeColor = '#fffaf4', maxSize = 800, cacheDir = join('output', '.cutout'), python = findPython(), log = () => {} } = {}) {
   const entries = Object.entries(images).filter(([, uri]) => uri);
@@ -38,7 +49,7 @@ export function cutoutImages(images, { model = 'u2net', stroke = 0, strokeColor 
   mkdirSync(cacheDir, { recursive: true });
 
   const strokePx = Number(stroke) || 0;
-  const sig = `${model}|s${strokePx}|${strokeColor}|m${maxSize}`;
+  const sig = `${model}|mat1|s${strokePx}|${strokeColor}|m${maxSize}`;
   const jobs = entries.map(([id, uri]) => {
     const bytes = Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
     const key = createHash('sha256').update(sig).update(bytes).digest('hex').slice(0, 20);
@@ -50,7 +61,9 @@ export function cutoutImages(images, { model = 'u2net', stroke = 0, strokeColor 
     const args = [SCRIPT, '--model', model, '--max-size', String(maxSize)];
     if (strokePx > 0) args.push('--stroke', String(strokePx), '--stroke-color', strokeColor);
     args.push(...todo.flatMap((j) => [j.src, j.out]));
-    const run = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 1 << 24 });
+    const modelHome = resolveModelHome(model);
+    const env = modelHome ? { ...process.env, U2NET_HOME: modelHome } : process.env;
+    const run = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 1 << 24, env });
     if (run.status !== 0) throw new Error(`background removal failed:\n${run.stderr.trim().split('\n').slice(-5).join('\n')}`);
     log(`cutout: ${todo.length} image(s) with ${model}${strokePx > 0 ? ` + ${strokePx}px stroke` : ''}, ${jobs.length - todo.length} from cache`);
   }

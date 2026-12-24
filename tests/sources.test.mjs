@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser, withProfileLock } from '../src/sources/browser.mjs';
+import { AUTO_WAIT_MS, checkMessage, closeSession, fetchPage, isJsShell, openInBrowser, openSession, readActiveSession, withProfileLock } from '../src/sources/browser.mjs';
 
 // A browser navigating to a page sends `sec-fetch-mode: navigate`; Node's fetch does not.
 // The guarded routes use that to refuse programs the way some shops do.
@@ -25,6 +25,10 @@ before(async () => {
     if (req.url === '/open') return send(200, PRODUCT);
     if (req.url === '/guarded') return isBrowser ? send(200, PRODUCT) : send(403, 'Forbidden');
     if (req.url === '/empty') return isBrowser ? send(200, PRODUCT) : send(200, '');
+    if (req.url === '/js-shell') return isBrowser ? send(200, PRODUCT) : send(200, '<!doctype html><html><head><script>window.__app=1;</script></head><body><div id="root"></div></body></html>');
+    if (req.url === '/late-check') return req.headers.cookie?.includes('passed=1')
+      ? send(200, PRODUCT)
+      : send(200, '<html><head><title>Store</title></head><body><script>setTimeout(() => { document.title = "Check"; document.body.innerHTML = "<p>\\u041f\\u043e\\u0434\\u0442\\u0432\\u0435\\u0440\\u0434\\u0438\\u0442\\u0435, \\u0447\\u0442\\u043e \\u0432\\u044b \\u0447\\u0435\\u043b\\u043e\\u0432\\u0435\\u043a</p>"; setTimeout(() => { document.cookie = "passed=1"; location.reload(); }, 1200); }, 200)</script></body></html>');
     if (req.url === '/check') return isBrowser && req.headers.cookie?.includes('passed=1') ? send(200, PRODUCT) : send(200, isBrowser ? PASSABLE : CHECK);
     if (req.url === '/stuck') return send(200, CHECK);
     if (req.url === '/challenge') return req.headers.cookie?.includes('passed=1') ? send(200, PRODUCT) : send(498, `<title>...</title>${PASSABLE.slice(CHECK.length)}`);
@@ -166,4 +170,36 @@ test('parallel calls on one Chrome profile run one after another instead of fail
   const results = await Promise.all([first, second]);
   assert.deepEqual(results, [1, 2]);
   assert.deepEqual(order, ['a-start', 'a-end', 'b-start', 'b-end']);
+});
+
+test('JS shell with HTTP 200 triggers browser rendering', async () => {
+  assert.equal(isJsShell('<html><head><script>var x=1;</script></head><body><div id="app"></div></body></html>'), true);
+  assert.equal(isJsShell(PRODUCT), false);
+  const page = await fetchPage(`${base}/js-shell`, { browser });
+  assert.deepEqual([page.ok, page.via], [true, 'chromium']);
+  assert.match(page.html, /og:price:amount/);
+});
+
+test('late JS captcha after load is detected during settle and waited out', async () => {
+  const page = await openInBrowser(`${base}/late-check`, { ...browser, settleMs: 3000, waitForPersonMs: 10000 });
+  assert.equal(page.ok, true, page.reason);
+  assert.match(page.html, /og:price:amount/);
+});
+
+test('persistent browser session stays open across calls and closes cleanly', async () => {
+  const profileDir = mkdtempSync(join(tmpdir(), 'wish-ops-sess-'));
+  const opened = await openSession({ profileDir, chrome: chromium.executablePath(), headless: true });
+  assert.equal(opened.ok, true);
+  assert.ok(await readActiveSession(profileDir));
+  try {
+    const first = await fetchPage(`${base}/guarded`, { browser: { profileDir, chrome: chromium.executablePath() } });
+    assert.deepEqual([first.ok, first.via], [true, 'chrome-session']);
+    const second = await fetchPage(`${base}/js-shell`, { browser: { profileDir, chrome: chromium.executablePath() } });
+    assert.deepEqual([second.ok, second.via], [true, 'chrome-session']);
+    assert.ok(await readActiveSession(profileDir));
+  } finally {
+    const closed = await closeSession({ profileDir });
+    assert.equal(closed.closed, true);
+    assert.equal(await readActiveSession(profileDir), null);
+  }
 });

@@ -12,7 +12,7 @@ The full JSON Schema is [wishlist.schema.json](wishlist.schema.json). This page 
 | `items` | yes | at least one item |
 | `owner_name` | no | whose wishlist, up to 80 characters |
 | `currency_default` | no | ISO code used when an item has no `currency` |
-| `theme` | no | poster theme, `sage-collage` by default |
+| `theme` | no | poster theme: `sage-collage` (default), `pine-gold` or `cream-minimal` |
 
 No other root fields are allowed.
 
@@ -21,8 +21,11 @@ No other root fields are allowed.
 | Field | Meaning |
 |---|---|
 | `id` | required; lowercase letters, digits, hyphens; unique in the list |
-| `name` | required; short name as the user would say it, up to 160 characters |
-| `note` | size, color, "used is fine", up to 400 characters |
+| `name` | required; short plain-language name a friend understands at a glance, up to 160 characters |
+| `note` | short pill shown under the name: exact model, color, size or store card price, up to 400 characters |
+| `badge` | optional priority sticker on the photo corner (e.g. "Top pick"), up to 32 characters |
+| `bundle` | optional set title; adjacent items with the same `bundle` stay on one row inside a shared frame, up to 80 characters |
+| `cutout` | set `false` to skip `--cutout` for this item (useful for transparent or already-cut PNGs) |
 | `price` | number, or `null` when unknown |
 | `price_min`, `price_max` | price range for variants; `price` is then `null` |
 | `currency` | ISO code as on the page |

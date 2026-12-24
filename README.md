@@ -78,9 +78,9 @@ Write the wishes in plain words, for example: "a small vintage Seiko watch, whit
 The full version asks you to pick between options for each wish, then renders both `output/wishlist.html` and a ready `output/wishlist.pdf` directly from the HTML via Playwright Chromium (no manual browser print step needed):
 
 ```bash
-node bin/wish-ops.mjs build wishlist.json            # builds HTML and PDF in output/
-node bin/wish-ops.mjs build wishlist.json --cutout   # photos cut out of their background (optional, Python rembg)
-node bin/wish-ops.mjs share wishlist.json --base https://nata2627.github.io/wish-ops/web/
+node bin/wish-ops.mjs build wishlist.json --preview  # builds HTML, PDF and PNG preview in output/
+node bin/wish-ops.mjs build wishlist.json --cutout --stroke  # background removal + sticker outline (optional, Python rembg)
+node bin/wish-ops.mjs share wishlist.json
 node bin/wish-ops.mjs validate wishlist.json
 ```
 
@@ -93,7 +93,7 @@ The render page in `web/` (hosted at `https://nata2627.github.io/wish-ops/web/`,
 - **Finding prices.** `scripts/extract-product.mjs` reads an item page: schema.org JSON-LD, microdata, OpenGraph, Shopify's `/products/<handle>.json`, and a few store-specific places (Wildberries card data, IKEA product data). Marketplace card prices (Ozon Card, WB Wallet, Yandex Pay) are kept apart from the regular price.
 - **Opening pages.** `src/sources/browser.mjs` tries a plain request, then curl, then the installed Chrome without a window, then the same Chrome in a visible window. Chrome is started as an ordinary program with its own profile (`~/.wish-ops/chrome-profile`). Without a window it sends the user agent of a windowed Chrome and hides the other headless traces (`window.chrome`, WebGL renderer, screen size); Amazon, Zalando and ASOS answer it with a page whose scripts never stop, so that step gives up after 45 seconds. Which shop opened at which step on 23.11.2026 is in `skills/wish-ops/references/sources.md`. Requests to one site are spaced a few seconds apart.
 - **Captchas.** There is no captcha solver. A check page that does not pass by itself within 20 seconds is reported; the user can solve it in the open window and the search continues.
-- **Poster.** One theme (`themes/sage-collage/`), grids for 2, 4, 6, 9, 12 and 16 items, the title sized from measured letter widths. The chat version gets the same theme as a fill-in HTML template generated from the theme files, so the chat writes no CSS of its own.
+- **Poster.** Three themes (`themes/sage-collage/`, `themes/pine-gold/`, `themes/cream-minimal/`), balanced row layouts for 1 to 16 items, optional priority stickers (`badge`), grouped sets (`bundle`) and short item notes (`note`), with layout overlap auditing during build. The chat version gets the default theme as a fill-in HTML template generated from the theme files, so the chat writes no CSS of its own.
 
 ## Limitations
 

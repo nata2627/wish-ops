@@ -28,6 +28,7 @@ Decide once at the start, by looking for `$WISH_OPS/bin/wish-ops.mjs`.
 
 | The user | Mode |
 |---|---|
+| has no list yet, has vague ideas, or asks for help brainstorming gifts | interview, then add |
 | lists wishes, sends links or screenshots | add, then find |
 | asks to search again, cheaper, used, another store | find |
 | is done choosing, asks for the poster | build |
@@ -35,11 +36,24 @@ Decide once at the start, by looking for `$WISH_OPS/bin/wish-ops.mjs`.
 
 These modes are the full version. The chat version does them in one pass, see [references/chat-mode.md](references/chat-mode.md).
 
+## interview: help figure out what they actually want
+
+Use this only when the user has not brought a concrete list yet (or asks to brainstorm). Skip straight to `add` when they already have wishes or links.
+
+Talk like a friend catching up over coffee, not a questionnaire. Ask 1 or 2 natural, open questions per turn so the user can talk freely about themselves:
+
+- How does a typical weekday or weekend go, and what small daily things annoy them or could feel much nicer?
+- What matters more in a gift for them: pure function and daily usefulness, or aesthetics, form and emotion?
+- What rituals, hobbies or small pleasures are they into right now (coffee, tea, home comfort, sport, travel, games, desk setup, self-care), and what have they been putting off buying for themselves?
+- What rough price range feels comfortable for the friends who will buy from this list (a mix of small gifts and a few bigger ones)?
+
+Reflect back what you heard, then propose 5 to 8 concrete gift ideas grouped by vibe or budget. Let the user keep, tweak or drop ideas before moving to `find`.
+
 ## add: take the wishes
 
 - Accept anything: plain words ("small vintage watch"), store links, screenshots, Pinterest pins. A link from the user is the item itself: skip the search, open the page.
 - For a screenshot, describe what you see (type, color, material, visible brand) and use that as the query. Say what you read from it so the user can correct you.
-- Full version: ask at most two short questions for the whole list, only where the answer changes the search: size, budget, new or used, country of delivery. Ask them together in one message. If a sensible default exists, use it and say so ("searching new items, with delivery to Germany").
+- Full version: when moving from a concrete list, ask at most two short questions together, only where the answer changes the search: size, budget, new or used, country of delivery. If a sensible default exists, use it and say so ("searching new items, with delivery to Germany").
 - Keep a running list: `id` (lowercase, hyphens, from the name), the user's words, status `to find`, `options shown`, `chosen`, `skipped`.
 
 ## find: search and show options
@@ -47,26 +61,29 @@ These modes are the full version. The chat version does them in one pass, see [r
 For each wish:
 
 1. Pick stores for the user's country from [references/sources.md](references/sources.md). Cover at least two store types when they make sense (a marketplace and a brand site, or new and secondhand).
-2. Search with your web search tool. If the search tool returns redirect links instead of direct store URLs, follow the redirect to the real store URL before opening it. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
+2. **Check the current generation first** for electronics, gadgets and branded gear: make sure a newer revision is not already on sale for a similar or lower price before proposing an older model.
+3. Search with your web search tool. If the search tool returns redirect links instead of direct store URLs, follow the redirect to the real store URL before opening it. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
    ```bash
    node "$WISH_OPS/scripts/read-page.mjs" "https://www.ozon.ru/search/?text=<words>"
    ```
    Then open the 3 to 6 most promising item pages.
-3. Read each page with the extractor when the CLI is available (see "Setup" below):
+4. **Never run browser-backed store commands in parallel.** Call `read-page.mjs` and `extract-product.mjs` one at a time against Ozon, Wildberries, Yandex Market and similar stores: parallel calls contend for the shared Chrome profile and trigger antibot checks.
+5. Read each page with the extractor when the CLI is available (see "Setup" below):
    ```bash
    node "$WISH_OPS/scripts/extract-product.mjs" "<url>"
    ```
-   It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. `card_price` is the price with the store's own card: mention it in `note`, never as `price`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 4). Without the CLI, read the page yourself and follow the same rules.
-4. If a page refuses plain requests (403, 429, empty page, captcha), the extractor and the reader handle it: they try curl, then installed Chrome without a window, then in a visible window, started as a normal program. Without the CLI, use a browser tool that drives the user's own Chrome (Claude in Chrome) before Playwright MCP or Chrome DevTools MCP: a browser started by Playwright tells sites it is automated, and shops like Ozon refuse it. For the same reason never start a browser with your own Playwright or Puppeteer script. Most checks pass by themselves within 20 seconds. `needs_person: true` means a captcha is waiting. Do not open that store again and again: repeated requests are what brings captchas. Look for the same item another way first (another marketplace, the brand's own site, the store's search page through the reader), tell the user which store wants a captcha, and only if that store matters run the same command with `--wait 180` when the user is ready to solve it in the window that opens. Never try to solve or bypass a captcha yourself. A site closed for the user's country ("Access denied", "Attention Required") is reported as not checked, with the reason.
-5. Show 2 to 4 options as a table, then ask which one to take:
+   It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. `card_price` is the price with the store's own card: put it in `note`, never as `price`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 6). Without the CLI, read the page yourself and follow the same rules.
+6. **Filter seller quality on marketplaces.** Check seller rating and review count on the page before offering a listing: skip cards with 1 review or doubtful sellers when established listings with dozens or hundreds of reviews exist, and note the rating/reviews in the table.
+7. If a page refuses plain requests (403, 429, empty page, captcha), the extractor and the reader handle it: they try curl, then installed Chrome without a window, then in a visible window, started as a normal program. Without the CLI, use a browser tool that drives the user's own Chrome before Playwright MCP or Chrome DevTools MCP: a browser started by Playwright tells sites it is automated, and shops like Ozon refuse it. For the same reason never start a browser with your own Playwright or Puppeteer script. Most checks pass by themselves within 20 seconds. `needs_person: true` means a captcha is waiting. Do not open that store again and again: repeated requests bring captchas. Look for the same item another way first (another marketplace, the brand's own site, the store's search page through the reader), tell the user which store wants a captcha, and only if that store matters run the same command with `--wait 180` when the user is ready to solve it in the window that opens. Never try to solve or bypass a captcha yourself. A site closed for the user's country ("Access denied", "Attention Required") is reported as not checked, with the reason.
+8. Show 2 to 4 options as a table, then ask which one to take:
 
-| # | Item | Price | Store | Condition, stock | Checked |
+| # | Item | Price | Store | Reviews, stock | Checked |
 |---|---|---|---|---|---|
-| 1 | Steel watch, 1978, 34 mm | 140 EUR | Example Flea (secondhand) | used, 1 left | 2026-11-16 |
-| 2 | Hand-wound watch, 34 mm | 199 EUR | example-brand.com (brand) | new, in stock | 2026-11-16 |
+| 1 | Steel watch, 1978, 34 mm | 140 EUR | Example Flea (secondhand) | 4.9 (82), 1 left | 2026-11-16 |
+| 2 | Hand-wound watch, 34 mm | 199 EUR | example-brand.com (brand) | brand store, in stock | 2026-11-16 |
 
    Add links under the table, one per option. Under every table, one line on coverage: which stores were checked, which were not and why ("Ozon: not checked, page asked for a captcha and you skipped it").
-6. When the user picks, record the item with every field you know (schema in [references/wishlist-format.md](references/wishlist-format.md)). Keep other good options as `offers[]` only if asked to keep them.
+9. When the user picks, record the item with every field you know (schema in [references/wishlist-format.md](references/wishlist-format.md)). Keep other good options as `offers[]` only if asked to keep them.
 
 Work through the list in batches of 3 to 5 wishes so the user is not flooded. If nothing fitting is found, say so and offer to widen the search (used, other country, other color) instead of showing weak matches.
 
@@ -74,26 +91,33 @@ Work through the list in batches of 3 to 5 wishes so the user is not flooded. If
 
 When every wish is `chosen` or `skipped`:
 
-1. Write `wishlist.json` in the user's working folder. Ask for a title only if the user did not give one; default is the word "Wishlist" in the poster language.
-2. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire. Prefer a plain photo of the item: marketplace cards often open with an infographic (big text, icons, badges), so take the next photo from the page when the first one has text on it.
-3. Validate, then render the HTML and PDF:
+1. **Quick poster check before writing JSON** (one short message if not already discussed):
+   - title and theme (`sage-collage` pastel green, `pine-gold` dark evergreen and gold for holidays/winter, `cream-minimal` light neutral paper);
+   - whether 1 or 2 priority items should carry a sticker `badge` (e.g. "Top pick" or the user's own short callout, no raw emoji);
+   - whether any items only make sense together as a set (`bundle`, e.g. MagSafe case + charger + wallet; place bundled items next to each other in `items[]` with the same `bundle` title so they sit in one row with a frame).
+2. **Write human names and crisp notes in `wishlist.json`:**
+   - `name` says what the item actually is in plain words a friend understands at a glance (e.g. "Electric toothbrush Philips", "Replacement blades OneBlade", "Percussion massager Xiaomi"), not a raw store title or cryptic model code. Keep it short (~20-35 characters).
+   - `note` holds the exact model, variant, pack size or store card price (e.g. "Sonicare 5300 · black", "6 135 RUB with Ozon Card"), kept concise (~30-40 characters) because it renders as a pill under the name.
+3. For each item, download the product photo into `images/<id>.<ext>` next to the JSON and set `image_file`. Keep `image_url` as the original link. Telegram photos must be downloaded right away: their links expire. Prefer a clean product photo: marketplace cards often open with an infographic (big text, icons, badges), so pick the clean photo from the gallery instead.
+4. Validate, then render HTML, PDF and a PNG preview:
    ```bash
    node "$WISH_OPS/bin/wish-ops.mjs" validate wishlist.json
-   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output
+   node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output --preview
    ```
-   `build` writes `output/wishlist.html` and creates `output/wishlist.pdf` from that HTML automatically via Playwright Chromium (one 210 x 384 mm sheet, no margins, no manual browser printing needed). Add `--no-pdf` only if the user asks for a fast HTML-only preview. A validation error names the field and what was expected: fix the JSON, never the check.
-4. Tell the user where the HTML and PDF are and ask if anything should change: order, names, notes, a different photo.
+   `build` writes `output/wishlist.html`, prints `output/wishlist.pdf` via Playwright Chromium (210 x 384 mm, no margins), checks the layout for overlaps or broken images, and saves `output/wishlist.png` with `--preview`. Add `--cutout` to remove backgrounds when `rembg` is installed (`--stroke` adds a vinyl sticker outline; `pine-gold` enables it by default). If a clear/glass item looks damaged after cutout, set `"cutout": false` on that item or pick a cleaner photo. A validation error names the field and what was expected: fix the JSON, never the check.
+5. **Visual self-check (required).** Open `output/wishlist.png` yourself before showing the result to the user. Check every card: no unexpected gift-box placeholders, no torn or half-eaten cutouts, no infographic text on photos, no clipped or overlapping labels, readable contrast. Fix any defect and rebuild before delivering.
+6. Tell the user where the HTML and PDF are and ask if anything should change: order, theme, names, notes, badges, bundles or a different photo.
 
-The layout follows the number of items (grids for 2, 4, 6, 9, 12, 16; more than 16 continue on a second sheet). `--layout 2|4|6|9|12|16` forces a grid. `--cutout` removes photo backgrounds if the optional rembg part is installed; if it is not, the command prints how to install it. Offer it once, do not insist.
+Rows balance automatically for any count from 1 to 16 items (e.g. 5 as 2+1+2, 7 as 2+3+2, 10 as 2+3+3+2 or grouped around bundles) so no single item hangs alone on the bottom row. `--layout 2|4|6|9|12|16` forces a grid capacity.
 
 ## export: PDF and link for friends
 
 ```bash
-node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output
-node "$WISH_OPS/bin/wish-ops.mjs" share wishlist.json --base https://nata2627.github.io/wish-ops/web/
+node "$WISH_OPS/bin/wish-ops.mjs" build wishlist.json --out output --preview
+node "$WISH_OPS/bin/wish-ops.mjs" share wishlist.json
 ```
 
-`build` writes `output/wishlist.html` and prints `output/wishlist.pdf` directly from the HTML via Playwright Chromium (one sheet 210 x 384 mm, no margins). `share` prints a link that carries the wishlist in its hash: nothing is uploaded anywhere. Without `--base` the link points to the local page from `npm run serve` and opens only on this computer; pass `--base https://nata2627.github.io/wish-ops/web/` (or another hosted render page address) for a link friends can open. The link holds only what the poster shows, without local photos, so friends see store photos by link and a plate where a store blocks them. Say this when you hand over the link.
+`share` prints a public link (`https://nata2627.github.io/wish-ops/web/#v1...`) that carries the wishlist in its hash: nothing is uploaded anywhere. Pass `--base <url>` only if hosting elsewhere or testing locally. The link holds only what the poster shows, without local photos, so friends see store photos by link and a gift box where a store blocks them. Say this when you hand over the link.
 
 ## Report at the end
 

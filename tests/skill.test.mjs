@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Rules from the Agent Skills specification: https://agentskills.io/specification
-const SKILLS = new URL('../skills/', import.meta.url).pathname;
+const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url));
 // Split so the platform name check in prepush does not flag this file.
 const RESERVED = new RegExp(['cla' + 'ude', 'anth' + 'ropic'].join('|'));
 

@@ -5,6 +5,7 @@
 // Usage: node scripts/save-fixture.mjs <url> <name> [--html saved.html] [--redact "text=replacement" ...]
 // --html takes a page saved by another client, for sites that answer Node's fetch with a captcha.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const DIR = new URL('../tests/fixtures/pages/', import.meta.url);
@@ -21,7 +22,7 @@ export function slim(html) {
     .replace(/\n\s*\n+/g, '\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { positionals: [url, name], values } = parseArgs({ allowPositionals: true, options: { html: { type: 'string' }, redact: { type: 'string', multiple: true, default: [] } } });
   let source = await readFile(values.html ?? '/dev/null', 'utf8');
   if (!values.html) {

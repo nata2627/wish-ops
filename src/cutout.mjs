@@ -6,14 +6,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts', 'cutout.py');
-export const INSTALL_HINT = 'python3 -m venv .venv && .venv/bin/pip install "rembg[cpu]"';
+export const INSTALL_HINT = process.platform === 'win32'
+  ? 'python -m venv .venv && .venv\\Scripts\\pip install "rembg[cpu]"'
+  : 'python3 -m venv .venv && .venv/bin/pip install "rembg[cpu]"';
 
 export class CutoutUnavailable extends Error {}
 
-export function findPython(env = process.env) {
+export function findPython(env = process.env, { win32 = process.platform === 'win32', root = ROOT } = {}) {
   if (env.WISH_OPS_PYTHON) return env.WISH_OPS_PYTHON;
-  const venv = join(ROOT, '.venv', 'bin', 'python');
-  return existsSync(venv) ? venv : 'python3';
+  const venv = win32 ? join(root, '.venv', 'Scripts', 'python.exe') : join(root, '.venv', 'bin', 'python');
+  if (existsSync(venv)) return venv;
+  return win32 ? 'python' : 'python3';
 }
 
 function assertRembg(python) {

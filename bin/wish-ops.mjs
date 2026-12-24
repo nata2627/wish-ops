@@ -4,11 +4,12 @@ import { build, readWishlist, WishlistError } from '../src/build.mjs';
 import { CutoutUnavailable } from '../src/cutout.mjs';
 import { encodeShare } from '../src/share.mjs';
 
-// The page from `npm run serve`. A link to it works only on this computer.
-const LOCAL_PAGE = 'http://127.0.0.1:8080/web/';
+// Public GitHub Pages render page; local `npm run serve` can still be passed via --base.
+const PUBLIC_PAGE = 'https://nata2627.github.io/wish-ops/web/';
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
 
 const USAGE = `Usage:
-  wish-ops build <wishlist.json> [--out dir] [--layout 2|4|6|9|12|16] [--cutout [--model u2net|u2netp]] [--no-pdf]
+  wish-ops build <wishlist.json> [--out dir] [--layout 2|4|6|9|12|16] [--cutout [--model u2net|u2netp]] [--preview] [--no-pdf]
   wish-ops validate <wishlist.json>
   wish-ops share <wishlist.json> [--base page-url]`;
 
@@ -18,9 +19,10 @@ const { positionals, values } = parseArgs({
     out: { type: 'string', default: 'output' },
     layout: { type: 'string' },
     'no-pdf': { type: 'boolean', default: false },
+    preview: { type: 'boolean', default: false },
     cutout: { type: 'boolean', default: false },
     model: { type: 'string', default: 'u2net' },
-    base: { type: 'string', default: LOCAL_PAGE },
+    base: { type: 'string', default: PUBLIC_PAGE },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -38,13 +40,13 @@ try {
   } else if (command === 'build') {
     if (!['u2net', 'u2netp'].includes(values.model)) throw new Error(`--model must be u2net or u2netp, got "${values.model}"`);
     const layout = values.layout ? Number(values.layout) : undefined;
-    const result = await build(file, { out: values.out, layout, pdf: !values['no-pdf'], cutout: values.cutout, model: values.model });
+    const result = await build(file, { out: values.out, layout, pdf: !values['no-pdf'], preview: values.preview, cutout: values.cutout, model: values.model });
     console.log(Object.values(result).join('\n'));
   } else if (command === 'share') {
     const url = new URL(values.base);
     url.hash = await encodeShare(await readWishlist(file));
     console.log(url.href);
-    if (values.base === LOCAL_PAGE) console.error('This link opens only on this computer while `npm run serve` is running. Pass --base with the public page address to share it.');
+    if (LOCAL_HOST.test(url.hostname)) console.error('This link opens only on this computer while `npm run serve` is running. Pass --base with the public page address to share it.');
   } else {
     console.error(`unknown command "${command}"\n${USAGE}`);
     process.exit(2);

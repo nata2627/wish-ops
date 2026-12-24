@@ -5,10 +5,14 @@ Prints one JSON line per image with the time it took, then a summary line with p
 """
 import argparse
 import json
-import resource
 import sys
 import io
 import time
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 try:
     from PIL import Image
@@ -50,10 +54,11 @@ def main():
         trim(remove(data, session=session)).save(dst, "PNG")
         print(json.dumps({"in": src, "out": dst, "s": round(time.perf_counter() - t, 3)}), flush=True)
 
-    # ru_maxrss is bytes on macOS and kilobytes on Linux.
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    peak_mb = peak / 2**20 if sys.platform == "darwin" else peak / 2**10
-    print(json.dumps({"peak_rss_mb": round(peak_mb, 1)}), flush=True)
+    if resource is not None:
+        # ru_maxrss is bytes on macOS and kilobytes on Linux.
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        peak_mb = peak / 2**20 if sys.platform == "darwin" else peak / 2**10
+        print(json.dumps({"peak_rss_mb": round(peak_mb, 1)}), flush=True)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { startServer } from '../scripts/serve.mjs';
 
 const ru = JSON.parse(readFileSync(new URL('../web/i18n/ru.json', import.meta.url), 'utf8'));
@@ -269,7 +270,7 @@ test('a photo that fails becomes a plate and can be replaced by an upload', asyn
 
     const chooser = page.waitForEvent('filechooser');
     await page.click('#missing button[data-item="mug"]');
-    await (await chooser).setFiles(new URL('../examples/images/mug.png', import.meta.url).pathname);
+    await (await chooser).setFiles(fileURLToPath(new URL('../examples/images/mug.png', import.meta.url)));
     await poster(page).locator('[data-id="mug"] img').waitFor();
     const mug = poster(page).locator('[data-id="mug"] img');
     assert.match(await mug.getAttribute('src'), /^data:image\/png;base64,/);

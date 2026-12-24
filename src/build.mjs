@@ -70,20 +70,59 @@ export async function embedImages(wishlist, baseDir, { timeoutMs = 15000, log = 
   return images;
 }
 
-export async function writePdf(html, file, page) {
+async function auditRenderedPage(tab) {
+  return tab.evaluate(() => {
+    const warnings = [];
+    for (const img of document.querySelectorAll('.frame img')) {
+      const id = img.closest('.piece')?.dataset.id ?? 'item';
+      if (!img.complete || img.naturalWidth === 0) warnings.push(`${id}: image failed to render in browser`);
+    }
+    const sheets = [...document.querySelectorAll('.sheet .card')];
+    for (let s = 0; s < sheets.length; s += 1) {
+      const card = sheets[s].getBoundingClientRect();
+      const pieces = [...sheets[s].querySelectorAll('.piece')].map((el) => ({
+        id: el.dataset.id,
+        box: el.getBoundingClientRect(),
+        label: el.querySelector('.label')?.getBoundingClientRect(),
+      }));
+      for (const p of pieces) {
+        if (p.box.left < card.left - 3 || p.box.right > card.right + 3 || p.box.bottom > card.bottom - 2) {
+          warnings.push(`${p.id}: card extends outside the sheet bounds`);
+        }
+      }
+      for (let i = 0; i < pieces.length; i += 1) {
+        for (let j = i + 1; j < pieces.length; j += 1) {
+          const a = pieces[i].label ?? pieces[i].box;
+          const b = pieces[j].box;
+          const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlapX > 6 && overlapY > 6) {
+            warnings.push(`${pieces[i].id} and ${pieces[j].id}: labels or cards overlap (${Math.round(overlapX)}x${Math.round(overlapY)} px)`);
+          }
+        }
+      }
+    }
+    return warnings;
+  });
+}
+
+export async function writePdf(html, file, page, { previewFile = null, log = () => {} } = {}) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
   try {
-    const tab = await browser.newPage();
+    const tab = await browser.newPage({ viewport: { width: 794, height: 1452 }, deviceScaleFactor: 2 });
     await tab.setContent(html, { waitUntil: 'load' });
     await tab.evaluate(() => document.fonts.ready);
-    await tab.pdf({ path: file, width: `${page.width_mm}mm`, height: `${page.height_mm}mm`, printBackground: true, preferCSSPageSize: true });
+    const warnings = await auditRenderedPage(tab);
+    for (const warning of warnings) log(`warning: layout: ${warning}`);
+    if (previewFile) await tab.screenshot({ path: previewFile, fullPage: true });
+    if (file) await tab.pdf({ path: file, width: `${page.width_mm}mm`, height: `${page.height_mm}mm`, printBackground: true, preferCSSPageSize: true });
   } finally {
     await browser.close();
   }
 }
 
-export async function build(file, { out = 'output', layout, pdf = true, cutout = false, model, log = console.error } = {}) {
+export async function build(file, { out = 'output', layout, pdf = true, preview = false, cutout = false, model, log = console.error } = {}) {
   const wishlist = await readWishlist(file);
   const theme = loadTheme(wishlist.theme ?? 'sage-collage');
   let images = await embedImages(wishlist, dirname(resolve(file)), { log });
@@ -94,9 +133,12 @@ export async function build(file, { out = 'output', layout, pdf = true, cutout =
   const htmlFile = join(out, `${name}.html`);
   await writeFile(htmlFile, html);
   const result = { html: htmlFile };
-  if (pdf) {
-    result.pdf = join(out, `${name}.pdf`);
-    await writePdf(html, result.pdf, theme.config.page);
+  if (pdf || preview) {
+    const pdfFile = pdf ? join(out, `${name}.pdf`) : null;
+    const previewFile = preview ? join(out, `${name}.png`) : null;
+    await writePdf(html, pdfFile, theme.config.page, { previewFile, log });
+    if (pdfFile) result.pdf = pdfFile;
+    if (previewFile) result.preview = previewFile;
   }
   return result;
 }

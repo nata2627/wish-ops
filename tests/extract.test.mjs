@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, fromWildberries, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
 
 const PAGES = new URL('./fixtures/pages/', import.meta.url);
@@ -109,15 +110,28 @@ test('currency codes and signs', () => {
 });
 
 test('CLI reads a saved page without going online', () => {
-  const file = new URL('marketplace-yandex-market.html', PAGES).pathname;
-  const cli = new URL('../scripts/extract-product.mjs', import.meta.url).pathname;
+  const file = fileURLToPath(new URL('marketplace-yandex-market.html', PAGES));
+  const cli = fileURLToPath(new URL('../scripts/extract-product.mjs', import.meta.url));
   const run = spawnSync(process.execPath, [cli, INDEX['marketplace-yandex-market'].url, '--html', file], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   const result = JSON.parse(run.stdout);
   assert.equal(result.price, 444);
-  const blocked = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', new URL('captcha-yandex-market.html', PAGES).pathname], { encoding: 'utf8' });
+  const blocked = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', fileURLToPath(new URL('captcha-yandex-market.html', PAGES))], { encoding: 'utf8' });
   assert.equal(blocked.status, 1);
   assert.equal(JSON.parse(blocked.stdout).ok, false);
+});
+
+test('root or empty og:image falls back to product JSON-LD photo', () => {
+  const html = `<html><head>
+    <meta property="og:title" content="Toothbrush">
+    <meta property="og:image" content="/">
+    <script type="application/ld+json">{"@type":"Product","name":"Toothbrush","image":"https://shop.example/img/brush.jpg","offers":{"@type":"Offer","price":13990,"priceCurrency":"RUB"}}</script>
+  </head><body></body></html>`;
+  const result = extractProduct(html, 'https://shop.example/product/brush/');
+  assert.equal(result.image_url, 'https://shop.example/img/brush.jpg');
+
+  const noLd = `<html><head><meta property="og:title" content="X"><meta property="og:image" content="https://shop.example/"></head></html>`;
+  assert.equal(extractProduct(noLd, 'https://shop.example/p/1').image_url, null);
 });
 
 test('a shop closed for the country is a denial, not a page', () => {

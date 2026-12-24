@@ -9,6 +9,7 @@
 // Usage: node scripts/build-dist.mjs [--check]
 // It also writes skills/wish-ops/references/poster-template.md from the theme.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { createZip } from '../src/zip.mjs';
 import { buildPosterTemplate } from '../src/render/chat-template.mjs';
 
@@ -115,7 +116,7 @@ export function generate() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const template = buildPosterTemplate();
   if (process.argv.includes('--check')) {
     const current = (url) => {

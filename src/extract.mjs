@@ -293,6 +293,21 @@ const absolute = (link, base) => {
   }
 };
 
+// Some shops emit an empty or root og:image ("/" -> "https://shop.example/"), which is the
+// home page rather than a product photo; reject root URLs without a path so fallbacks run.
+const validImageUrl = (link, base) => {
+  const resolved = absolute(typeof link === 'string' ? link.trim() : null, base);
+  if (!resolved) return null;
+  try {
+    const parsed = new URL(resolved);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if ((parsed.pathname === '/' || parsed.pathname === '') && !parsed.search) return null;
+    return resolved;
+  } catch {
+    return null;
+  }
+};
+
 const TRACKING = /^(utm_\w+|ref|refid|clid|mclid|distr_type|pp|gclid|fbclid|yclid|_pos|_sid|_ss|_psq|_v)$/i;
 
 export function cleanUrl(link) {
@@ -358,7 +373,9 @@ export function extractProduct(html, url, { checkedAt = today(), shopify = null 
     // Some shops encode entities twice in og:title ("&amp;amp;").
     name: name && decodeEntities(name),
     store: meta['og:site_name'] ?? new URL(url).hostname.replace(/^www\./, ''),
-    image_url: absolute(meta['og:image:secure_url'] ?? meta['og:image'] ?? ld?.image_url ?? shop?.image_url, url),
+    image_url: [meta['og:image:secure_url'], meta['og:image'], ld?.image_url, shop?.image_url]
+      .map((candidate) => validImageUrl(candidate, url))
+      .find(Boolean) ?? null,
     availability: ld?.availability ?? schemaWord(meta['product:availability'] ?? meta['og:availability']) ?? shop?.availability ?? null,
     condition: ld?.condition ?? schemaWord(meta['product:condition']) ?? null,
   };

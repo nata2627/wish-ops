@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { CHATS, buildPrompt, chatPart, chatSkill } from '../scripts/build-dist.mjs';
 import { readZip } from '../src/zip.mjs';
 
@@ -9,7 +10,7 @@ const DIST = new URL('../dist/', import.meta.url);
 const SKILL = new URL('../skills/wish-ops/', import.meta.url);
 
 test('dist/ matches the skill folder', () => {
-  const run = spawnSync(process.execPath, [new URL('../scripts/build-dist.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/build-dist.mjs', import.meta.url)), '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
 });
 

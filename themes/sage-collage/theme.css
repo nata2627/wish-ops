@@ -179,6 +179,9 @@ a .store::after { content: " \2197"; }
   .sheet { width: 210mm; max-width: none; break-after: page; }
   .sheet:last-child { break-after: auto; }
   .card { border-radius: 0; box-shadow: none; }
+  /* Soft-mask drop shadows on transparent PNGs make PDF viewers lag while scrolling. */
+  .frame img { filter: none; }
+  .name { text-shadow: none; }
   a.piece-link:hover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

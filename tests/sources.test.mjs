@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser } from '../src/sources/browser.mjs';
+import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser, withProfileLock } from '../src/sources/browser.mjs';
 
 // A browser navigating to a page sends `sec-fetch-mode: navigate`; Node's fetch does not.
 // The guarded routes use that to refuse programs the way some shops do.
@@ -147,4 +147,23 @@ test('a page whose scripts never stop gives up at the deadline', async () => {
   assert.equal(page.ok, false);
   assert.match(page.reason, /did not settle within 3 s/);
   assert.ok(Date.now() - started < 15000);
+});
+
+test('parallel calls on one Chrome profile run one after another instead of failing', async () => {
+  const profileDir = mkdtempSync(join(tmpdir(), 'wish-ops-lock-'));
+  const order = [];
+  const first = withProfileLock(profileDir, async () => {
+    order.push('a-start');
+    await new Promise((r) => setTimeout(r, 350));
+    order.push('a-end');
+    return 1;
+  }, { pollMs: 50 });
+  const second = withProfileLock(profileDir, async () => {
+    order.push('b-start');
+    order.push('b-end');
+    return 2;
+  }, { pollMs: 50 });
+  const results = await Promise.all([first, second]);
+  assert.deepEqual(results, [1, 2]);
+  assert.deepEqual(order, ['a-start', 'a-end', 'b-start', 'b-end']);
 });

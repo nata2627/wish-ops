@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readPage } from '../src/read.mjs';
 
 const SEARCH = `<html><head><title>Mugs &amp; cups</title><style>.a{}</style></head><body>
@@ -32,12 +33,12 @@ test('long text is cut and says so', () => {
 });
 
 test('CLI reads a saved page and reports a check page as not opened', () => {
-  const cli = new URL('../scripts/read-page.mjs', import.meta.url).pathname;
+  const cli = fileURLToPath(new URL('../scripts/read-page.mjs', import.meta.url));
   const pages = new URL('fixtures/pages/', import.meta.url);
-  const ok = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', new URL('marketplace-yandex-market.html', pages).pathname], { encoding: 'utf8' });
+  const ok = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', fileURLToPath(new URL('marketplace-yandex-market.html', pages))], { encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);
   assert.ok(JSON.parse(ok.stdout).links.length > 0);
-  const blocked = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', new URL('captcha-yandex-market.html', pages).pathname], { encoding: 'utf8' });
+  const blocked = spawnSync(process.execPath, [cli, 'https://market.yandex.ru/x', '--html', fileURLToPath(new URL('captcha-yandex-market.html', pages))], { encoding: 'utf8' });
   assert.equal(blocked.status, 1);
   assert.equal(JSON.parse(blocked.stdout).ok, false);
 });

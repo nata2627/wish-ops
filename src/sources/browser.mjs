@@ -4,18 +4,21 @@
 // with its own profile. A captcha in that window is for the person at the computer
 // to solve: nothing here tries to solve it.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { arch, homedir, platform } from 'node:os';
-import { join } from 'node:path';
+import { arch, homedir, platform, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { chromium } from 'playwright';
 import { detectBlock } from '../extract.mjs';
 import { pace } from './pace.mjs';
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const PLATFORM_UA = { darwin: 'Macintosh; Intel Mac OS X 10_15_7', win32: 'Windows NT 10.0; Win64; x64' }[platform()] ?? 'X11; Linux x86_64';
+const USER_AGENT = `Mozilla/5.0 (${PLATFORM_UA}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`;
 const RETRY_STATUSES = new Set([401, 403, 429, 498, 439]);
+const PERM_ERROR = new Set(['EPERM', 'EACCES', 'EROFS']);
 
 export const PROFILE_DIR = process.env.WISH_OPS_PROFILE ?? join(homedir(), '.wish-ops', 'chrome-profile');
+const FALLBACK_PROFILE_DIR = join(tmpdir(), 'wish-ops', 'chrome-profile');
 
 async function plainFetch(url, timeoutMs) {
   try {
@@ -60,6 +63,7 @@ const CHROME_PATHS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable',
+  ...(process.env.LOCALAPPDATA ? [join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe')] : []),
   join(process.env.PROGRAMFILES ?? 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
   join(process.env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
 ];
@@ -114,13 +118,82 @@ async function pruneProfile(profileDir) {
 // Launched by Playwright, Chrome gets the automation switch, tells every page
 // so (navigator.webdriver), and some shops answer that with 403 (Ozon did, 16.11).
 // The port is chosen here: with --remote-debugging-port=0 Chrome also reports webdriver.
-const PLATFORM_UA = { darwin: 'Macintosh; Intel Mac OS X 10_15_7', win32: 'Windows NT 10.0; Win64; x64' }[platform()] ?? 'X11; Linux x86_64';
 
 // Headless Chrome names itself HeadlessChrome in its user agent; the hidden run sends the
-// one the same Chrome sends with a window. Chrome reports only the major version there.
+// one the same Chrome sends with a window. On Windows `chrome.exe --version` is a GUI binary
+// that prints nothing to stdout, so read the version folder next to chrome.exe instead.
 function windowUserAgent(executable) {
-  const major = execFileSync(executable, ['--version'], { encoding: 'utf8' }).match(/(\d+)\./)?.[1] ?? '140';
+  let major = '140';
+  if (platform() === 'win32') {
+    try {
+      const versionDir = readdirSync(dirname(executable)).find((name) => /^\d+\.\d+\.\d+\.\d+$/.test(name));
+      if (versionDir) major = versionDir.split('.')[0];
+    } catch {
+      // Keep the fallback major version when Chrome lives in a non-standard folder.
+    }
+  } else {
+    try {
+      major = execFileSync(executable, ['--version'], { encoding: 'utf8', timeout: 5000 }).match(/(\d+)\./)?.[1] ?? major;
+    } catch {
+      // Keep the fallback major version.
+    }
+  }
   return `Mozilla/5.0 (${PLATFORM_UA}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+}
+
+function resolveProfileDir(profileDir) {
+  try {
+    mkdirSync(profileDir, { recursive: true });
+    return profileDir;
+  } catch (err) {
+    if (!PERM_ERROR.has(err?.code) || profileDir === FALLBACK_PROFILE_DIR) throw err;
+    mkdirSync(FALLBACK_PROFILE_DIR, { recursive: true });
+    return FALLBACK_PROFILE_DIR;
+  }
+}
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === 'EPERM';
+  }
+}
+
+// Parallel calls share one Chrome profile; without a queue, the second Chrome cannot lock the
+// profile and times out after 15 s. Serialize access with a lock file next to the profile folder.
+export async function withProfileLock(profileDir, fn, { timeoutMs = 60000, staleMs = 180000, pollMs = 250 } = {}) {
+  const dir = resolveProfileDir(profileDir);
+  const lockFile = `${dir}.lock`;
+  const until = Date.now() + timeoutMs;
+  while (true) {
+    try {
+      writeFileSync(lockFile, JSON.stringify({ pid: process.pid, at: Date.now() }), { flag: 'wx' });
+      break;
+    } catch (err) {
+      if (err?.code !== 'EEXIST') throw err;
+      let stale = false;
+      try {
+        const info = JSON.parse(readFileSync(lockFile, 'utf8'));
+        stale = !pidAlive(info.pid) || (Date.now() - Number(info.at || 0)) > staleMs;
+      } catch {
+        stale = true;
+      }
+      if (stale) {
+        rmSync(lockFile, { force: true });
+        continue;
+      }
+      if (Date.now() >= until) throw new Error(`another browser run is holding ${dir} for more than ${Math.round(timeoutMs / 1000)} s`);
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+  }
+  try {
+    return await fn(dir);
+  } finally {
+    rmSync(lockFile, { force: true });
+  }
 }
 
 // What headless Chrome still tells a page apart from a window: no window.chrome, the
@@ -193,8 +266,9 @@ export const checkMessage = (reason, waitMs) => (waitMs > AUTO_WAIT_MS
   ? `${reason}. Solve it in the open browser window; waiting up to ${Math.round(waitMs / 1000)} seconds.`
   : `${reason}. Waiting up to ${Math.round(waitMs / 1000)} seconds for it to pass by itself.`);
 
-export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, hidden = false, chrome = findChrome(), settleMs = 0, collect = null, onCheck = () => {}, deadlineMs = 2 * timeoutMs + waitForPersonMs + settleMs } = {}) {
-  const { context, close, via } = await launch({ profileDir, headless, hidden, chrome });
+export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = AUTO_WAIT_MS, profileDir = PROFILE_DIR, headless = false, hidden = false, chrome = findChrome(), settleMs = 0, collect = null, onCheck = () => {}, deadlineMs = 2 * timeoutMs + waitForPersonMs + settleMs, lockTimeoutMs = 60000 } = {}) {
+  return withProfileLock(profileDir, async (dir) => {
+  const { context, close, via } = await launch({ profileDir: dir, headless, hidden, chrome });
   // Some shops answer a suspected robot with a page whose scripts never stop (Amazon, Zalando
   // and ASOS without a window, 23.11): every read of it waits forever. Closing the browser ends them.
   let expired = false;
@@ -260,6 +334,7 @@ export async function openInBrowser(url, { timeoutMs = 30000, waitForPersonMs = 
     clearTimeout(timer);
     await close();
   }
+  }, { timeoutMs: lockTimeoutMs });
 }
 
 export async function fetchPage(url, { timeoutMs = 20000, browser = {}, curl = true, log = () => {} } = {}) {

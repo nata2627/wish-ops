@@ -3,6 +3,7 @@
 // validates without a bundler and the CLI runs the same code.
 // Usage: node scripts/build-validator.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 import { _ } from 'ajv/dist/compile/codegen/index.js';
@@ -30,7 +31,7 @@ export function generate() {
     + code + '\n';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const code = generate();
   if (process.argv.includes('--check')) {
     const current = readFileSync(OUT, 'utf8');

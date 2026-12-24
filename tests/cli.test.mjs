@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cutoutImages, CutoutUnavailable, findPython } from '../src/cutout.mjs';
 import { decodeShare } from '../src/share.mjs';
 
-const CLI = new URL('../bin/wish-ops.mjs', import.meta.url).pathname;
-const EXAMPLE = new URL('../examples/wishlist.example.json', import.meta.url).pathname;
+const CLI = fileURLToPath(new URL('../bin/wish-ops.mjs', import.meta.url));
+const EXAMPLE = fileURLToPath(new URL('../examples/wishlist.example.json', import.meta.url));
 const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
 test('build writes HTML with embedded images and an A4-wide PDF', () => {
@@ -73,9 +74,31 @@ test('share prints a page link that decodes back to the wishlist', async () => {
   assert.equal(result.stderr, '');
 });
 
-test('share without --base warns that the link is local', () => {
-  const result = run(['share', EXAMPLE]);
+test('build --preview writes a PNG screenshot alongside HTML and PDF', () => {
+  const out = mkdtempSync(join(tmpdir(), 'wish-ops-preview-'));
+  const result = run(['build', EXAMPLE, '--out', out, '--preview', '--no-pdf']);
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.startsWith('http://127.0.0.1:8080/web/#v1.'));
-  assert.match(result.stderr, /only on this computer/);
+  const png = readFileSync(join(out, 'wishlist.example.png'));
+  assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG');
+});
+
+test('findPython locates Windows venv python and falls back to python on win32', () => {
+  const root = mkdtempSync(join(tmpdir(), 'wish-ops-winpy-'));
+  assert.equal(findPython({}, { win32: true, root }), 'python');
+  const winPy = join(root, '.venv', 'Scripts', 'python.exe');
+  mkdirSync(join(root, '.venv', 'Scripts'), { recursive: true });
+  writeFileSync(winPy, '');
+  assert.equal(findPython({}, { win32: true, root }), winPy);
+});
+
+test('share defaults to the public GitHub Pages URL and warns only for localhost', () => {
+  const pub = run(['share', EXAMPLE]);
+  assert.equal(pub.status, 0, pub.stderr);
+  assert.ok(pub.stdout.startsWith('https://nata2627.github.io/wish-ops/web/#v1.'));
+  assert.equal(pub.stderr, '');
+
+  const local = run(['share', EXAMPLE, '--base', 'http://127.0.0.1:8080/web/']);
+  assert.equal(local.status, 0, local.stderr);
+  assert.ok(local.stdout.startsWith('http://127.0.0.1:8080/web/#v1.'));
+  assert.match(local.stderr, /only on this computer/);
 });

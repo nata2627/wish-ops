@@ -134,6 +134,46 @@ test('root or empty og:image falls back to product JSON-LD photo', () => {
   assert.equal(extractProduct(noLd, 'https://shop.example/p/1').image_url, null);
 });
 
+test('fallback HTML image skips logos and picks product img', () => {
+  const html = `<html><head><title>LED Mask</title></head><body>
+    <img src="/assets/logo.png" class="site-logo">
+    <img src="/images/pixel.svg">
+    <img data-src="/uploads/led-mask-main.jpg" width="600" height="600" alt="LED Mask">
+  </body></html>`;
+  const result = extractProduct(html, 'https://brand.example/product/led-mask');
+  assert.equal(result.image_url, 'https://brand.example/uploads/led-mask-main.jpg');
+});
+
+test('Lamoda security check title, text and URL are detected as checks', () => {
+  assert.equal(detectBlock('<title>\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0431\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u043e\u0441\u0442\u0438</title>').kind, 'check');
+  assert.equal(detectBlock('<body><p>\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e \u0432\u044b \u0447\u0435\u043b\u043e\u0432\u0435\u043a</p></body>').kind, 'check');
+  assert.equal(detectBlock('<html><body></body></html>', { url: 'https://www.lamoda.ru/xpvnsulc/challenge' }).kind, 'check');
+});
+
+test('ratings and review counts come from JSON-LD and Wildberries card data', () => {
+  const html = `<html><head><script type="application/ld+json">{
+    "@type":"Product","name":"Mask","aggregateRating":{"ratingValue":"4,8","reviewCount":"124"},
+    "offers":{"@type":"Offer","price":19900,"priceCurrency":"RUB"}
+  }</script></head></html>`;
+  const res = extractProduct(html, 'https://shop.example/p/mask');
+  assert.equal(res.rating, 4.8);
+  assert.equal(res.reviews_count, 124);
+
+  const wb = fromWildberries({ products: [{ id: 7, supplier: 'Brand', reviewRating: 4.9, feedbacks: 310, sizes: [{ price: { product: 500000 }, stocks: [{ qty: 2 }] }] }] }, 7);
+  assert.equal(wb.rating, 4.9);
+  assert.equal(wb.reviews_count, 310);
+});
+
+test('extract-product --with-text appends visible page text in one pass', () => {
+  const file = fileURLToPath(new URL('marketplace-yandex-market.html', PAGES));
+  const cli = fileURLToPath(new URL('../scripts/extract-product.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [cli, INDEX['marketplace-yandex-market'].url, '--html', file, '--with-text'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const result = JSON.parse(run.stdout);
+  assert.equal(typeof result.page_text, 'string');
+  assert.ok(result.page_text.length > 50);
+});
+
 test('a shop closed for the country is a denial, not a page', () => {
   const html = '<title>Sanctions Policy - Our House Rules | Etsy</title><h1>Sanctions Policy</h1>';
   const result = extractProduct(html, 'https://www.etsy.com/listing/1');
@@ -178,7 +218,7 @@ test('check pages are found by title, address and short text, not by words in a 
 
 test('Wildberries card data: price without the wallet, stock per size', () => {
   const card = JSON.parse(readFileSync(new URL('wb-card-detail.json', PAGES), 'utf8'));
-  assert.deepEqual(fromWildberries(card, 249949761), { store: 'Wildberries', seller: 'Arti&Ecopottery', availability: 'in stock', price: 1450, currency: 'RUB' });
+  assert.deepEqual(fromWildberries(card, 249949761), { store: 'Wildberries', seller: 'Arti&Ecopottery', availability: 'in stock', rating: 5, reviews_count: 114, price: 1450, currency: 'RUB' });
   assert.equal(fromWildberries(card, 1), null);
 
   const size = (name, kopecks, qty) => ({ origName: name, price: { basic: 900000, product: kopecks }, stocks: qty ? [{ qty }] : [] });

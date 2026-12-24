@@ -123,6 +123,31 @@ function priceFields(amounts, currency) {
   return { price: null, price_min: prices[0], price_max: prices.at(-1), currency };
 }
 
+function parseRating(value) {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 && value <= 5 ? Math.round(value * 100) / 100 : null;
+  if (typeof value !== 'string') return null;
+  const num = Number(value.trim().replace(',', '.'));
+  return Number.isFinite(num) && num > 0 && num <= 5 ? Math.round(num * 100) / 100 : null;
+}
+
+function parseCount(value) {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null;
+  if (typeof value !== 'string') return null;
+  const digits = value.replace(/[\s\u00a0,]/g, '');
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+}
+
+function ratingFromNode(node) {
+  const agg = asArray(node?.aggregateRating)[0];
+  if (!agg || typeof agg !== 'object') return {};
+  const rating = parseRating(agg.ratingValue);
+  const reviews_count = parseCount(agg.reviewCount ?? agg.ratingCount);
+  return {
+    ...(rating !== null ? { rating } : {}),
+    ...(reviews_count !== null ? { reviews_count } : {}),
+  };
+}
+
 function fromJsonLd(nodes) {
   const product = nodes.find((n) => typeOf(n).includes('Product') && n.offers)
     ?? nodes.find((n) => typeOf(n).includes('ProductGroup'))
@@ -136,10 +161,22 @@ function fromJsonLd(nodes) {
     image_url: firstImage(product.image) ?? firstImage(asArray(product.hasVariant)[0]?.image),
     availability: schemaWord(offers.find((o) => schemaWord(o.availability) === 'in stock')?.availability ?? offers[0]?.availability),
     condition: schemaWord(offers[0]?.condition),
+    ...ratingFromNode(product),
   };
   if (currencies.length > 1) return { ...result, reason: `offers in several currencies: ${currencies.join(', ')}` };
   const prices = priceFields(amounts, currencies[0] ?? null);
   return prices ? { ...result, ...prices } : { ...result, reason: 'product markup has no price' };
+}
+
+function ratingFromMicrodata(html) {
+  const r = html.match(/itemprop=["']ratingValue["'][^>]*content=["']([^"']+)["']|content=["']([^"']+)["'][^>]*itemprop=["']ratingValue["']/i);
+  const c = html.match(/itemprop=["'](?:reviewCount|ratingCount)["'][^>]*content=["']([^"']+)["']|content=["']([^"']+)["'][^>]*itemprop=["'](?:reviewCount|ratingCount)["']/i);
+  const rating = parseRating(r?.[1] ?? r?.[2]);
+  const reviews_count = parseCount(c?.[1] ?? c?.[2]);
+  return {
+    ...(rating !== null ? { rating } : {}),
+    ...(reviews_count !== null ? { reviews_count } : {}),
+  };
 }
 
 function fromMicrodata(html, text) {
@@ -167,13 +204,13 @@ function fromOpenGraph(meta) {
 
 // A check page can be passed by a person in the browser window; a denial cannot.
 // Avito's "access restricted" title is a check: it let the page through after about 6 s.
-const CHECK_TITLES = /not a robot|\u043d\u0435 \u0440\u043e\u0431\u043e\u0442|captcha|are you (a )?human|just a moment|verify you are|antibot challenge|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d/i;
+const CHECK_TITLES = /not a robot|\u043d\u0435 \u0440\u043e\u0431\u043e\u0442|captcha|are you (a )?human|just a moment|verify you are|antibot challenge|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e|\u0434\u043e\u0441\u0442\u0443\u043f \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d|\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0431\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u043e\u0441\u0442\u0438/i;
 const DENIED_TITLES = /access denied|attention required|forbidden|sanctions policy/i;
-// Yandex SmartCaptcha, Alibaba Baxia.
-const CHECK_URLS = /\/showcaptcha|_____tmd_____|\/punish\b/i;
-// Ozon's antibot, Avito's IP check, Yandex's request check. Only on short pages: a full
-// product page may quote any of these words in a review.
-const CHECK_TEXTS = /\u043f\u043e\u0445\u043e\u0436\u0435, \u043d\u0435\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f|\u043f\u0440\u043e\u0431\u043b\u0435\u043c\S* \u0441 IP|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e \u0437\u0430\u043f\u0440\u043e\u0441\u044b \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u043b\u0438 \u0432\u044b/i;
+// Yandex SmartCaptcha, Alibaba Baxia, Lamoda security check.
+const CHECK_URLS = /\/showcaptcha|_____tmd_____|\/punish\b|\/xpvnsulc\b/i;
+// Ozon's antibot, Avito's IP check, Yandex's request check, Lamoda's security check.
+// Only on short pages: a full product page may quote any of these words in a review.
+const CHECK_TEXTS = /\u043f\u043e\u0445\u043e\u0436\u0435, \u043d\u0435\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f|\u043f\u0440\u043e\u0431\u043b\u0435\u043c\S* \u0441 IP|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e \u0437\u0430\u043f\u0440\u043e\u0441\u044b \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u043b\u0438 \u0432\u044b|\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435, \u0447\u0442\u043e \u0432\u044b \u0447\u0435\u043b\u043e\u0432\u0435\u043a/i;
 const SHORT_PAGE = 3000;
 
 // url: where the page ended up, when known; a captcha often lives at its own address.
@@ -250,11 +287,15 @@ export function fromWildberries(data, nm) {
     in_stock: (s.stocks ?? []).some((stock) => stock.qty > 0),
   }));
   const inStock = sizes.filter((s) => s.in_stock);
+  const rating = parseRating(product.reviewRating ?? product.rating);
+  const reviews_count = parseCount(product.feedbacks);
   const result = {
     store: 'Wildberries',
     ...(product.supplier ? { seller: product.supplier } : {}),
     availability: inStock.length ? 'in stock' : 'out of stock',
     ...(sizes.some((s) => s.name) ? { sizes } : {}),
+    ...(rating !== null ? { rating } : {}),
+    ...(reviews_count !== null ? { reviews_count } : {}),
   };
   const prices = priceFields(inStock.map((s) => s.price), 'RUB');
   if (!prices) return { ...result, price: null, reason: 'sold out on Wildberries, no price shown' };
@@ -293,8 +334,28 @@ const absolute = (link, base) => {
   }
 };
 
-// Some shops emit an empty or root og:image ("/" -> "https://shop.example/"), which is the
-// home page rather than a product photo; reject root URLs without a path so fallbacks run.
+// Fallback for brand sites (WooCommerce, InSales) that omit og:image and JSON-LD image.
+const NOISE_IMAGE = /(?:^|[/._-])(logo|icon|favicon|sprite|pixel|spacer|blank|avatar|badge|payment|visa|mastercard|mir|sbp|loader|spinner)(?:[/._-]|$)|\.svg(?:\?|$)/i;
+
+function fallbackHtmlImage(html, base) {
+  const link = html.match(/<link\b[^>]*rel=["']image_src["'][^>]*href=["']([^"']+)["']|<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']image_src["']/i);
+  const linkUrl = validImageUrl(link?.[1] ?? link?.[2], base);
+  if (linkUrl) return linkUrl;
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    const attrs = attributes(tag);
+    const raw = attrs.src || attrs['data-src'] || attrs['data-lazy-src'] || attrs['data-original'];
+    if (!raw || raw.startsWith('data:')) continue;
+    const candidate = validImageUrl(raw, base);
+    if (!candidate) continue;
+    const pathPart = new URL(candidate).pathname;
+    if (NOISE_IMAGE.test(pathPart) || NOISE_IMAGE.test(attrs.class ?? '') || NOISE_IMAGE.test(attrs.alt ?? '')) continue;
+    const w = Number(attrs.width);
+    const h = Number(attrs.height);
+    if ((Number.isFinite(w) && w > 0 && w < 80) || (Number.isFinite(h) && h > 0 && h < 80)) continue;
+    return candidate;
+  }
+  return null;
+}
 const validImageUrl = (link, base) => {
   const resolved = absolute(typeof link === 'string' ? link.trim() : null, base);
   if (!resolved) return null;
@@ -368,6 +429,9 @@ export function extractProduct(html, url, { checkedAt = today(), shopify = null 
   const priced = [ld, fromMicrodata(html, text), fromOpenGraph(meta), shop, fromIkea(html, url)].find(hasPrice);
 
   const name = ld?.name ?? meta['og:title'] ?? shop?.name ?? (stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') || null);
+  const microRating = ratingFromMicrodata(html);
+  const rating = ld?.rating ?? microRating.rating ?? null;
+  const reviews_count = ld?.reviews_count ?? microRating.reviews_count ?? null;
   const result = {
     ...base,
     // Some shops encode entities twice in og:title ("&amp;amp;").
@@ -375,9 +439,11 @@ export function extractProduct(html, url, { checkedAt = today(), shopify = null 
     store: meta['og:site_name'] ?? new URL(url).hostname.replace(/^www\./, ''),
     image_url: [meta['og:image:secure_url'], meta['og:image'], ld?.image_url, shop?.image_url]
       .map((candidate) => validImageUrl(candidate, url))
-      .find(Boolean) ?? null,
+      .find(Boolean) ?? fallbackHtmlImage(html, url),
     availability: ld?.availability ?? schemaWord(meta['product:availability'] ?? meta['og:availability']) ?? shop?.availability ?? null,
     condition: ld?.condition ?? schemaWord(meta['product:condition']) ?? null,
+    ...(rating !== null ? { rating } : {}),
+    ...(reviews_count !== null ? { reviews_count } : {}),
   };
   for (const key of ['availability', 'condition']) if (!result[key]) delete result[key];
   if (!priced) return { ...result, price: null, reason: ld?.reason ?? 'no price in the page markup' };

@@ -19,10 +19,11 @@ Reply in the language of the user's messages. Poster `locale` is `ru` or `en`: t
 
 Decide once at the start, by looking for `$WISH_OPS/bin/wish-ops.mjs`.
 
-## Two rules that are never relaxed
+## Three rules that are never relaxed
 
 1. **The user has the last word.** Full version: an item goes into the wishlist only after the user picks it ("take the second", "yes, this one"); showing options, liking a photo or silence is not a choice, and "pick for me" means naming your pick and waiting for a yes. Chat version: pick the best match yourself, build the poster at once and list the alternatives under it; whatever the user replaces wins.
-2. **No invented prices.** A price is written only if you saw it today on the item page, in a Telegram post (full version) or from the user. Search snippets, memory and "usually costs" are not prices. Unknown price is `null`, with a one-line reason. Details: [references/honesty.md](references/honesty.md).
+2. **No invented prices.** A price is written only if you saw it today on the item page, in a Telegram post (full version) or from the user. Search snippets, memory and "usually costs" ranges are not prices. Unknown price is `null`, with a one-line reason. Details: [references/honesty.md](references/honesty.md).
+3. **Never edit the tool during a wishlist session.** Do not modify source code inside `$WISH_OPS` while helping a user build a wishlist unless they explicitly ask you to work on the tool itself.
 
 ## Which mode
 
@@ -56,40 +57,57 @@ Reflect back what you heard, then propose 5 to 8 concrete gift ideas grouped by 
 - Full version: when moving from a concrete list, ask at most two short questions together, only where the answer changes the search: size, budget, new or used, country of delivery. If a sensible default exists, use it and say so ("searching new items, with delivery to Germany").
 - Keep a running list: `id` (lowercase, hyphens, from the name), the user's words, status `to find`, `options shown`, `chosen`, `skipped`.
 
-## find: search and show options
+## find: research first, then show a short verdict
 
-For each wish:
+When a wish is an exact link or a named model, verify it directly. When a wish is open-ended, unfamiliar, technical or expensive (gadgets, beauty devices, appliances, sports gear, clothing without a model), follow this four-step pipeline before showing options:
 
-1. Pick stores for the user's country from [references/sources.md](references/sources.md). Cover at least two store types when they make sense (a marketplace and a brand site, or new and secondhand).
-2. **Check the current generation first** for electronics, gadgets and branded gear: make sure a newer revision is not already on sale for a similar or lower price before proposing an older model.
-3. Search with your web search tool. If the search tool returns redirect links instead of direct store URLs, follow the redirect to the real store URL before opening it. Web search rarely shows marketplace items, so also open the store's own search page (Ozon, Wildberries, Etsy and the like) with the reader, which prints the page title, text and links:
+1. **Understand the target.** Lock down what actually matters: purpose, health or safety constraints and contraindications (skin conditions, allergies, ergonomics), expected quality tier, and must-have specs. Never bring cheap no-name plastic clones just because they are cheap or have many marketplace reviews.
+2. **Scan the market and adjacent options.** Before opening stores, research the category as a whole: which technologies or approaches exist, what adjacent product types solve the same goal better, which 2 or 3 objective criteria separate real quality from junk (materials, power/output, certifications, independent tests, current generation), and which brands/models are the benchmarks.
+3. **Hunt across different sources.** Once you have 2 to 4 strong candidate models or brands, search across at least two store types for the user's country ([references/sources.md](references/sources.md): brand sites, specialty stores, marketplaces, secondhand, Telegram).
+4. **Delegate heavy research to subagents (when available).** Do not dump raw multi-store research into the main conversation or wait for the user to ask you to delegate:
+   - launch parallel research subagents for independent categories (market scan, specs, adjacent options, candidate shortlist);
+   - for browser-backed marketplaces (Lamoda, Ozon, Wildberries, Yandex Market), keep **one** subagent or sequential calls on the shared Chrome session so requests stay paced and never collide;
+   - synthesize subagent results yourself into a crisp summary for the user.
+
+### Reading store pages with the CLI
+
+1. Use web search to find candidate stores and unwrap redirect links to real store URLs before opening them. For marketplaces whose items rarely appear in web search, read the store's own search page:
    ```bash
    node "$WISH_OPS/scripts/read-page.mjs" "https://www.ozon.ru/search/?text=<words>"
    ```
-   Then open the 3 to 6 most promising item pages.
-4. **Never run browser-backed store commands in parallel.** Call `read-page.mjs` and `extract-product.mjs` one at a time against Ozon, Wildberries, Yandex Market and similar stores: parallel calls contend for the shared Chrome profile and trigger antibot checks.
-5. Read each page with the extractor when the CLI is available (see "Setup" below):
+2. Extract each candidate item in one pass with `--with-text` (returns JSON with name, price, currency, availability, image, `rating`, `reviews_count`, `card_price`, `price_source`, plus `page_text` for checking specs and current promo prices without a second browser run):
    ```bash
-   node "$WISH_OPS/scripts/extract-product.mjs" "<url>"
+   node "$WISH_OPS/scripts/extract-product.mjs" "<url>" --with-text
    ```
-   It prints JSON with name, price, currency, availability, image and `price_source` from schema.org or OpenGraph markup, Shopify `.json` and `t.me/s/` posts. `price: null` comes with a `reason`. `card_price` is the price with the store's own card: put it in `note`, never as `price`. Then read the page text yourself: take a price only if it is clearly this item's current price, and record `price_source: "page_text"`; otherwise keep `null` and tell the user the reason. `ok: false` means the page was blocked (step 6). Without the CLI, read the page yourself and follow the same rules.
-6. **Filter seller quality on marketplaces.** Check seller rating and review count on the page before offering a listing: skip cards with 1 review or doubtful sellers when established listings with dozens or hundreds of reviews exist, and note the rating/reviews in the table.
-7. If a page refuses plain requests (403, 429, empty page, captcha), the extractor and the reader handle it: they try curl, then installed Chrome without a window, then in a visible window, started as a normal program. Without the CLI, use a browser tool that drives the user's own Chrome before Playwright MCP or Chrome DevTools MCP: a browser started by Playwright tells sites it is automated, and shops like Ozon refuse it. For the same reason never start a browser with your own Playwright or Puppeteer script. Most checks pass by themselves within 20 seconds. `needs_person: true` means a captcha is waiting. Do not open that store again and again: repeated requests bring captchas. Look for the same item another way first (another marketplace, the brand's own site, the store's search page through the reader), tell the user which store wants a captcha, and only if that store matters run the same command with `--wait 180` when the user is ready to solve it in the window that opens. Never try to solve or bypass a captcha yourself. A site closed for the user's country ("Access denied", "Attention Required") is reported as not checked, with the reason.
-8. Show 2 to 4 options as a table, then ask which one to take:
+   `card_price` is the price with the store's own card: put it in `note`, never as `price`. Take a price from `page_text` only if it is clearly this item's current price (`price_source: "page_text"`), otherwise keep `null` with a reason. Never write ad-hoc Playwright/Puppeteer scripts or `node -e fetch` workarounds when the CLI scripts cover the job.
+3. **Filter seller quality on marketplaces.** Check `rating`, `reviews_count` and seller reputation: skip cards with 1 to 5 reviews or doubtful sellers when established listings exist.
+4. **Use a persistent browser session when a store asks for a captcha.** If Lamoda, Ozon, Wildberries or another store returns `needs_person: true` and you have several pages to inspect on that store, do **not** reopen and close Chrome for every link:
+   ```bash
+   node "$WISH_OPS/scripts/browser-session.mjs" open "<url>" --wait 180
+   ```
+   Ask the user to solve the captcha once in that open window. Every following `read-page.mjs` and `extract-product.mjs` call automatically reuses the same open Chrome window without closing it or re-triggering the captcha. As soon as you finish with that store, close the window immediately so nothing hangs in the background:
+   ```bash
+   node "$WISH_OPS/scripts/browser-session.mjs" close
+   ```
+   Never try to solve or bypass a captcha yourself. A site closed for the user's country ("Access denied", "Attention Required") is reported as not checked, with the reason.
+
+### Showing options (short, not a wall of text)
+
+- Keep each reply concise. Never dump 3 or 4 giant tables or dozens of weak options at once.
+- For a complex item: 2 to 3 lines on what matters in the category (and what you ruled out), then **1 top pick + 1 to 2 clear alternatives** (for example: benchmark, best value, adjacent option) in one compact table:
 
 | # | Item | Price | Store | Reviews, stock | Checked |
 |---|---|---|---|---|---|
 | 1 | Steel watch, 1978, 34 mm | 140 EUR | Example Flea (secondhand) | 4.9 (82), 1 left | 2026-11-16 |
 | 2 | Hand-wound watch, 34 mm | 199 EUR | example-brand.com (brand) | brand store, in stock | 2026-11-16 |
 
-   Add links under the table, one per option. Under every table, one line on coverage: which stores were checked, which were not and why ("Ozon: not checked, page asked for a captcha and you skipped it").
-9. When the user picks, record the item with every field you know (schema in [references/wishlist-format.md](references/wishlist-format.md)). Keep other good options as `offers[]` only if asked to keep them.
-
-Work through the list in batches of 3 to 5 wishes so the user is not flooded. If nothing fitting is found, say so and offer to widen the search (used, other country, other color) instead of showing weak matches.
+- Add links under the table and one short coverage line (which stores were checked, which were skipped and why). Keep extra candidates in reserve unless asked.
+- Work in batches of 2 to 4 wishes. If one difficult item drags on while other wishes are already chosen, offer to lock the chosen items and build a draft poster so the user sees progress.
+- When the user picks, record the item with every field you know (schema in [references/wishlist-format.md](references/wishlist-format.md)).
 
 ## build: render the poster
 
-When every wish is `chosen` or `skipped`:
+When every wish is `chosen` or `skipped` (or the user asks for a draft):
 
 1. **Quick poster check before writing JSON** (one short message if not already discussed):
    - title and theme (`sage-collage` pastel green, `pine-gold` dark evergreen and gold for holidays/winter, `cream-minimal` light neutral paper);

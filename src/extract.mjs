@@ -227,7 +227,8 @@ export function detectBlock(html, { url = '' } = {}) {
 
 const SHIPPING_WORDS = /\u0434\u043e\u0441\u0442\u0430\u0432\u043a|\u043e\u0442\u043f\u0440\u0430\u0432\u043a|\u043f\u0435\u0440\u0435\u0441\u044b\u043b|shipping|delivery|postage|versand|livraison|envío/i;
 const PRICE_WORDS = /\u0446\u0435\u043d\u0430|\u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c|price|preis|prix|precio|prezzo/i;
-const POST_PRICE = /(\d[\d\s ]{0,9}(?:[.,]\d{1,2})?)\s?(₽|\u0440\u0443\u0431\.?|\u0440\.(?!\p{L})|€|\$|£|eur|usd|rub)|(€|\$|£)\s?(\d[\d\s ]{0,9}(?:[.,]\d{1,2})?)/giu;
+const POST_AMOUNT = '(?:\\d{1,3}(?:[\\s\u00a0.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+const POST_PRICE = new RegExp(`(${POST_AMOUNT})\\s?(₽|\u0440\u0443\u0431\\.?|\u0440\\.(?!\\p{L})|€|\\$|£|eur|usd|rub)|(€|\\$|£)\\s?(${POST_AMOUNT})`, 'giu');
 
 // Sellers write the item price and the shipping price in one post, often on
 // neighboring lines. Amounts after a shipping word on the same line, and on the
@@ -254,7 +255,9 @@ function telegramPost(html, url) {
   const channel = block.match(/data-post="([\w]+)\/(\d+)"/);
   const textHtml = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
   const text = stripTags(textHtml);
-  const photo = block.match(/tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/)?.[1] ?? null;
+  const photo = block.match(/tgme_widget_message_(?:photo_wrap|video_thumb|roundvideo_thumb)[^>]*background-image:url\('([^']+)'\)/)?.[1]
+    ?? block.match(/<video\b[^>]*\bposter="([^"]+)"/i)?.[1]
+    ?? null;
   const mention = text.match(/(?<![\w@])@([A-Za-z]\w{4,31})/)?.[1];
   const prices = pricesInPost(text);
   const currencies = [...new Set(prices.map((p) => p.currency))];
@@ -376,6 +379,21 @@ export function cleanUrl(link) {
   for (const key of [...url.searchParams.keys()]) if (TRACKING.test(key)) url.searchParams.delete(key);
   url.hash = '';
   return url.href;
+}
+
+export function normalizeTelegramUrl(link) {
+  try {
+    const u = new URL(link);
+    if (!/^(www\.)?t\.me$/i.test(u.hostname)) return link;
+    // Public Telegram post pages without /s/ return an embed stub without the feed HTML.
+    const m = u.pathname.match(/^\/([A-Za-z]\w{3,})\/(\d+)\/?$/);
+    if (m) return `https://t.me/s/${m[1]}/${m[2]}`;
+    const ch = u.pathname.match(/^\/([A-Za-z]\w{3,})\/?$/);
+    if (ch && ch[1].toLowerCase() !== 's') return `https://t.me/s/${ch[1]}`;
+    return link;
+  } catch {
+    return link;
+  }
 }
 
 export const today = () => {

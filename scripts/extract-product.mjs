@@ -5,7 +5,7 @@
 // person time to pass a captcha in the browser window (see read-page.mjs).
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { extractProduct, fromWildberries, today } from '../src/extract.mjs';
+import { extractProduct, fromWildberries, normalizeTelegramUrl, today } from '../src/extract.mjs';
 import { readPage } from '../src/read.mjs';
 import { AUTO_WAIT_MS, checkMessage, fetchPage, openInBrowser, readActiveSession } from '../src/sources/browser.mjs';
 import { pace } from '../src/sources/pace.mjs';
@@ -72,8 +72,9 @@ if (values.html) {
 } else {
   const log = (line) => console.error(line);
   const waitForPersonMs = values.wait ? Number(values.wait) * 1000 : AUTO_WAIT_MS;
-  const wb = url.match(WB_ITEM);
-  const page = wb ? await openWildberries(url, Number(wb[1]), waitForPersonMs, log) : await fetchPage(url, { browser: { waitForPersonMs }, log });
+  const targetUrl = normalizeTelegramUrl(url);
+  const wb = targetUrl.match(WB_ITEM);
+  const page = wb ? await openWildberries(targetUrl, Number(wb[1]), waitForPersonMs, log) : await fetchPage(targetUrl, { browser: { waitForPersonMs }, log });
   if (!page.ok) {
     result = { ok: false, url, via: page.via, ...(page.needs_person ? { needs_person: true } : {}), reason: page.reason };
   } else {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, fromWildberries, normalizeCurrency, pricesInPost } from '../src/extract.mjs';
+import { cleanUrl, detectBlock, extractProduct, fromShopifyJson, fromWildberries, normalizeCurrency, normalizeTelegramUrl, pricesInPost } from '../src/extract.mjs';
 
 const PAGES = new URL('./fixtures/pages/', import.meta.url);
 const INDEX = JSON.parse(readFileSync(new URL('index.json', PAGES), 'utf8'));
@@ -162,6 +162,28 @@ test('ratings and review counts come from JSON-LD and Wildberries card data', ()
   const wb = fromWildberries({ products: [{ id: 7, supplier: 'Brand', reviewRating: 4.9, feedbacks: 310, sizes: [{ price: { product: 500000 }, stocks: [{ qty: 2 }] }] }] }, 7);
   assert.equal(wb.rating, 4.9);
   assert.equal(wb.reviews_count, 310);
+});
+
+test('Telegram post: /s/ normalization, video thumb fallback and thousand-dot prices', () => {
+  assert.equal(normalizeTelegramUrl('https://t.me/SunHead_leather/1742'), 'https://t.me/s/SunHead_leather/1742');
+  assert.equal(normalizeTelegramUrl('https://t.me/s/SunHead_leather/1742'), 'https://t.me/s/SunHead_leather/1742');
+  assert.equal(normalizeTelegramUrl('https://shop.example/p/1'), 'https://shop.example/p/1');
+
+  assert.deepEqual(pricesInPost('Price 14.990₽, delivery 500₽').map((p) => p.amount), [14990]);
+  assert.deepEqual(pricesInPost('Bag 1.250€').map((p) => p.amount), [1250]);
+
+  const videoHtml = `<html><body><div class="tgme_widget_message_wrap"><div data-post="BrandShop/1742">
+    <a class="tgme_widget_message_owner_name">BrandShop</a>
+    <i class="tgme_widget_message_video_thumb" style="background-image:url('https://cdn4.telesco.pe/file/thumb.jpg')"></i>
+    <div class="tgme_widget_message_text">Cow bag<br>14.990₽</div>
+    <time datetime="2026-12-20T10:00:00+00:00"></time>
+  </div></div></body></html>`;
+  const res = extractProduct(videoHtml, 'https://t.me/s/BrandShop/1742', { checkedAt: '2026-12-24' });
+  assert.equal(res.ok, true);
+  assert.equal(res.price, 14990);
+  assert.equal(res.currency, 'RUB');
+  assert.equal(res.image_url, 'https://cdn4.telesco.pe/file/thumb.jpg');
+  assert.equal(res.url, 'https://t.me/BrandShop/1742');
 });
 
 test('extract-product --with-text appends visible page text in one pass', () => {

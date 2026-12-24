@@ -64,7 +64,7 @@ function loadTheme(name) {
     ]).then(([config, css]) => ({
       name,
       config,
-      css: css.replace(/url\("(fonts\/[^"]+)"\)/g, (_, file) => `url("${new URL(file, base).href}")`),
+      css: css.replace(/url\("((?:\.\.\/[a-z0-9-]+\/)?fonts\/[^"]+)"\)/g, (_, file) => `url("${new URL(file, base).href}")`),
     }));
     promise.catch(() => themes.delete(name));
     themes.set(name, promise);

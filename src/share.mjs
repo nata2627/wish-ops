@@ -4,7 +4,7 @@
 const PREFIX = 'v1.';
 
 const ROOT_FIELDS = ['version', 'title', 'owner_name', 'currency_default', 'locale', 'theme'];
-const ITEM_FIELDS = ['id', 'name', 'price', 'price_min', 'price_max', 'currency', 'store', 'store_type', 'url', 'image_url', 'checked_at'];
+const ITEM_FIELDS = ['id', 'name', 'note', 'badge', 'bundle', 'price', 'price_min', 'price_max', 'currency', 'store', 'store_type', 'url', 'image_url', 'checked_at'];
 
 const pick = (source, fields) => Object.fromEntries(fields.filter((f) => source[f] !== undefined).map((f) => [f, source[f]]));
 

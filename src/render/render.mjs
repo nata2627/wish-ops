@@ -38,31 +38,127 @@ export function paginate(items, config, layout) {
 
 const round = (n) => Math.round(n * 100) / 100;
 
-// count: items on this sheet. A short last row is centered, and unused rows are split
-// above and below, so a short list does not leave the bottom of the sheet empty.
-export function slotsFor(grid, config, count = Infinity) {
+// Balanced row counts avoid lonely trailing cards (e.g. 10 items as 2+3+3+2 instead of 3+3+3+1).
+const BALANCED_ROWS = {
+  1: [1],
+  2: [1, 1],
+  3: [2, 1],
+  4: [2, 2],
+  5: [2, 1, 2],
+  6: [2, 2, 2],
+  7: [2, 3, 2],
+  8: [3, 2, 3],
+  9: [3, 3, 3],
+  10: [2, 3, 3, 2],
+  11: [3, 2, 3, 3],
+  12: [3, 3, 3, 3],
+  13: [3, 4, 3, 3],
+  14: [4, 3, 4, 3],
+  15: [4, 4, 4, 3],
+  16: [4, 4, 4, 4],
+};
+
+function splitPlain(count, maxCols) {
+  if (count <= 0) return [];
+  if (count <= maxCols) return [count];
+  if (count === 4 && maxCols === 3) return [2, 2];
+  if (count === 5 && maxCols === 3) return [3, 2];
+  if (BALANCED_ROWS[count] && Math.max(...BALANCED_ROWS[count]) <= maxCols) return BALANCED_ROWS[count];
+  const rows = [];
+  let left = count;
+  while (left > 0) {
+    const take = left > maxCols && left - maxCols === 1 ? maxCols - 1 : Math.min(maxCols, left);
+    rows.push(take);
+    left -= take;
+  }
+  return rows;
+}
+
+// Plans rows for either a plain count or an item array (keeping adjacent bundle items on one row).
+export function planRows(countOrItems, grid, config) {
+  const { cols, rows } = config.grids[grid];
+  const maxItems = cols * rows;
+  if (!Array.isArray(countOrItems)) {
+    const filled = Math.min(countOrItems, maxItems);
+    const counts = BALANCED_ROWS[filled] ?? splitPlain(filled, cols);
+    return counts.map((count) => ({ count, bundle: null }));
+  }
+  const items = countOrItems.slice(0, maxItems);
+  const hasBundles = items.some((item) => item.bundle);
+  if (!hasBundles) {
+    const counts = BALANCED_ROWS[items.length] ?? splitPlain(items.length, cols);
+    return counts.map((count) => ({ count, bundle: null }));
+  }
+
+  const maxCols = Math.max(cols, items.length > 12 ? 4 : 3);
+  const specs = [];
+  let i = 0;
+  while (i < items.length) {
+    const b = items[i].bundle;
+    if (b) {
+      let j = i + 1;
+      while (j < items.length && items[j].bundle === b) j += 1;
+      const len = j - i;
+      if (len >= 2) {
+        for (const n of splitPlain(len, Math.min(4, maxCols))) specs.push({ count: n, bundle: b });
+        i = j;
+        continue;
+      }
+    }
+    let j = i + 1;
+    while (j < items.length) {
+      const nb = items[j].bundle;
+      if (nb && j + 1 < items.length && items[j + 1].bundle === nb) break;
+      j += 1;
+    }
+    for (const n of splitPlain(j - i, maxCols)) specs.push({ count: n, bundle: null });
+    i = j;
+  }
+  return specs;
+}
+
+// countOrItems: number of items on this sheet, or the items array itself (used to group bundles).
+export function slotsFor(grid, config, countOrItems = Infinity) {
   const { cols, rows, image_w: imageW, image_h: imageH, text, stagger = 0 } = config.grids[grid];
   const { top, bottom, left, right } = config.area;
-  const cw = (right - left) / cols;
-  const ch = (bottom - top) / rows;
+  const items = Array.isArray(countOrItems) ? countOrItems : null;
+  const count = items ? items.length : countOrItems;
   const filled = Math.min(count, cols * rows);
-  const usedRows = Math.ceil(filled / cols);
-  const shiftY = ((rows - usedRows) * ch) / 2;
+  const rowSpecs = planRows(items ?? filled, grid, config);
+  const usedRows = rowSpecs.length || 1;
+  const effectiveRows = usedRows === 1 && rows >= 2 ? 2 : usedRows;
+  const ch = (bottom - top) / effectiveRows;
+  const shiftY = usedRows === 1 && effectiveRows === 2 ? ch / 2 : 0;
+  const maxRowCols = Math.max(cols, ...rowSpecs.map((r) => r.count), 1);
+  const baseCw = (right - left) / maxRowCols;
+
   const slots = [];
-  for (let row = 0; row < rows; row++) {
-    const inRow = Math.min(cols, Math.max(0, filled - row * cols));
-    const shiftX = inRow && inRow < cols ? ((cols - inRow) * cw) / 2 : 0;
-    for (let col = 0; col < cols; col++) {
+  for (let row = 0; row < rowSpecs.length; row += 1) {
+    const { count: inRow, bundle } = rowSpecs[row];
+    const rowCw = (right - left) / inRow;
+    const step = inRow < maxRowCols ? Math.min(rowCw, baseCw * 1.24) : rowCw;
+    const startX = left + ((right - left) - step * inRow) / 2;
+    const rowStagger = bundle ? 0 : stagger;
+    const rowImageH = bundle ? Math.max(0.46, imageH - 0.04) : imageH;
+    const rowTop = top + shiftY + row * ch;
+
+    for (let col = 0; col < inRow; col += 1) {
       const [dx, dy, r, ws] = config.jitter[slots.length % config.jitter.length];
-      const w = cw * imageW * ws;
+      const w = Math.min(step, baseCw * 1.12) * imageW * ws;
+      const clampedDy = bundle ? Math.max(-0.5, Math.min(0.5, dy)) : dy;
+      const bundleOffset = bundle ? 2.4 : 0;
+      const staggerShift = inRow > 1 ? (col % 2 ? 1 : -1) * rowStagger * ch / 2 : 0;
       slots.push({
-        x: round(left + shiftX + col * cw + (cw - w) / 2 + dx),
-        // Alternate columns move up and down so the grid reads as a collage.
-        y: round(top + shiftY + row * ch + dy + (col % 2 ? 1 : -1) * stagger * ch / 2),
+        x: round(startX + col * step + (step - w) / 2 + dx),
+        y: round(rowTop + bundleOffset + clampedDy + staggerShift),
         w: round(w),
-        h: round(ch * imageH),
-        r,
+        h: round(ch * rowImageH),
+        r: bundle ? round(r * 0.5) : r,
         k: text,
+        row,
+        rowTop: round(rowTop),
+        rowHeight: round(ch),
+        bundle,
       });
     }
   }
@@ -98,6 +194,27 @@ function checkedRange(items, locale) {
   return first.getTime() === last.getTime() ? fmt.format(first) : fmt.formatRange(first, last);
 }
 
+const BADGE_ICON = '<svg class="badge-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.8 1.4c.3 2-1.1 3.2-1.8 4.2-.6.8-.9 1.6-.6 2.5.4-.5 1.1-.7 1.6-.3.6.5.6 1.5.1 2.2-.8 1.2-2.7 1.4-3.7.2-.9-1.1-.8-2.9.2-4.2C6 4.1 8.4 3.4 8.8 1.4Zm.6 5.4c1.6 1.2 2.9 2.7 2.9 4.7A4.3 4.3 0 0 1 8 15.8a4.3 4.3 0 0 1-4.3-4.3c0-1.3.6-2.5 1.4-3.4-.3 1.2-.1 2.4.7 3.2.8.8 2.2.8 3 0 .8-.8.9-2.1.6-4.5Z" fill="currentColor"/></svg>';
+
+function renderBundles(slots, config) {
+  const groups = new Map();
+  for (const slot of slots) {
+    if (!slot.bundle) continue;
+    const key = `${slot.row}:${slot.bundle}`;
+    if (!groups.has(key)) groups.set(key, { title: slot.bundle, slots: [] });
+    groups.get(key).slots.push(slot);
+  }
+  const { left, right } = config.area;
+  return [...groups.values()].map(({ title, slots: list }) => {
+    const minX = Math.max(left, Math.min(...list.map((s) => s.x)) - 2.6);
+    const maxX = Math.min(right, Math.max(...list.map((s) => s.x + s.w)) + 2.6);
+    const by = round(list[0].rowTop - 0.6);
+    const bh = round(list[0].rowHeight - 1.2);
+    const style = `--bx:${round(minX)};--by:${by};--bw:${round(maxX - minX)};--bh:${bh}`;
+    return `<div class="bundle" style="${style}"><span class="bundle-title">${escapeHtml(title)}</span></div>`;
+  }).join('');
+}
+
 function renderPiece(item, slot, ctx) {
   const { wishlist, strings, images } = ctx;
   // null in images means the CLI tried this image and failed: show the plate, not a broken link.
@@ -105,11 +222,16 @@ function renderPiece(item, slot, ctx) {
   const href = safeUrl(item.url);
   const price = priceText(item, wishlist, strings);
   const store = item.store ?? (item.store_type === 'telegram' ? 'telegram' : null);
+  const badge = item.badge
+    ? `<span class="badge">${BADGE_ICON}<span>${escapeHtml(item.badge)}</span></span>`
+    : '';
   const visual = src
-    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}">`
-    : `<span class="plate">${escapeHtml(strings.no_image)}</span>`;
+    ? `<span class="media"><img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}">${badge}</span>`
+    : `<span class="plate">${escapeHtml(strings.no_image)}</span>${badge}`;
+  const note = item.note ? `<span class="note">${escapeHtml(item.note)}</span>` : '';
   const label = [
     `<span class="name">${escapeHtml(item.name)}</span>`,
+    note,
     price ? `<span class="price">${escapeHtml(price)}</span>` : '',
     store ? `<span class="store">${escapeHtml(store)}</span>` : '',
   ].join('');
@@ -137,15 +259,16 @@ export function render(wishlist, { theme, strings, layout, images = {} }) {
   const ctx = { wishlist, strings, images };
 
   const sheets = pages.map((page, index) => {
-    const slots = slotsFor(page.grid, config, page.items.length);
+    const slots = slotsFor(page.grid, config, page.items);
     const stars = (config.stars[page.grid] ?? [])
       .map(([x, y, s, r]) => `<span class="star" aria-hidden="true" style="--x:${x};--y:${y};--s:${s};--r:${r}deg">✦</span>`)
       .join('');
+    const bundles = renderBundles(slots, config);
     const pieces = page.items.map((item, i) => renderPiece(item, slots[i], ctx)).join('');
     const pageNo = pages.length > 1 ? ` · ${index + 1}/${pages.length}` : '';
     return `<div class="sheet"><main class="card" data-grid="${page.grid}" aria-label="${escapeHtml(wishlist.title)}">`
       + `<h1 class="word" style="--fs:${titleSize(wishlist.title, config)}">${escapeHtml(wishlist.title)}</h1>`
-      + `${stars}${pieces}<p class="foot">${escapeHtml(foot + pageNo)}</p></main></div>`;
+      + `${stars}${bundles}${pieces}<p class="foot">${escapeHtml(foot + pageNo)}</p></main></div>`;
   });
 
   return `<!doctype html>

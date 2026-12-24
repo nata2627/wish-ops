@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { render, paginate, pickGrid, safeUrl } from '../src/render/render.mjs';
+import { render, paginate, pickGrid, planRows, safeUrl } from '../src/render/render.mjs';
 import { loadTheme, loadStrings } from '../src/render/load-theme.mjs';
 
 const theme = loadTheme('sage-collage');
@@ -99,6 +99,39 @@ test('image that failed to embed falls back to the plate', () => {
   const html = render(data, { theme, strings, images: { 'item-0': null } });
   assert.ok(!html.includes('example.com/a.jpg'));
   assert.ok(html.includes('class="plate"'));
+});
+
+test('balanced rows avoid single trailing items and keep bundle items together', () => {
+  assert.deepEqual(planRows(5, 6, theme.config).map((r) => r.count), [2, 1, 2]);
+  assert.deepEqual(planRows(7, 9, theme.config).map((r) => r.count), [2, 3, 2]);
+  assert.deepEqual(planRows(8, 9, theme.config).map((r) => r.count), [3, 2, 3]);
+  assert.deepEqual(planRows(10, 12, theme.config).map((r) => r.count), [2, 3, 3, 2]);
+
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    id: `i${i}`,
+    name: `Item ${i}`,
+    ...(i >= 3 && i <= 5 ? { bundle: 'MagSafe set' } : {}),
+  }));
+  const rows = planRows(items, 12, theme.config);
+  assert.deepEqual(rows.map((r) => r.count), [3, 3, 2, 2]);
+  assert.equal(rows[1].bundle, 'MagSafe set');
+});
+
+test('badge, note, bundle and all themes render cleanly', () => {
+  const data = wishlist(4);
+  data.items[0].badge = 'Top pick';
+  data.items[0].note = 'With card: 500 EUR';
+  data.items[1].bundle = 'Coffee set';
+  data.items[2].bundle = 'Coffee set';
+  for (const name of ['sage-collage', 'pine-gold', 'cream-minimal']) {
+    const t = loadTheme(name);
+    const html = render(data, { theme: t, strings });
+    assert.match(html, /class="badge"/);
+    assert.match(html, /Top pick/);
+    assert.match(html, /class="note">With card: 500 EUR</);
+    assert.match(html, /class="bundle"/);
+    assert.match(html, /Coffee set/);
+  }
 });
 
 test('titles in both languages fit the sheet width', async () => {

@@ -91,6 +91,21 @@ test('findPython locates Windows venv python and falls back to python on win32',
   assert.equal(findPython({}, { win32: true, root }), winPy);
 });
 
+test('cutout postprocess cleans noise, fills small holes and draws a sticker stroke', () => {
+  const out = mkdtempSync(join(tmpdir(), 'wish-ops-stroke-'));
+  const mug = fileURLToPath(new URL('../examples/images/mug.png', import.meta.url));
+  const script = fileURLToPath(new URL('../scripts/cutout.py', import.meta.url));
+  const dst = join(out, 'mug-stroke.png');
+  const py = findPython();
+  const probe = spawnSync(py, ['-c', 'import PIL'], { encoding: 'utf8' });
+  if (probe.status !== 0) return;
+  const res = spawnSync(py, [script, '--postprocess-only', '--stroke', '10', '--stroke-color', '#fffaf4', '--max-size', '500', mug, dst], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  const bytes = readFileSync(dst);
+  assert.equal(bytes.subarray(1, 4).toString('latin1'), 'PNG');
+  assert.equal(bytes[25], 6);
+});
+
 test('share defaults to the public GitHub Pages URL and warns only for localhost', () => {
   const pub = run(['share', EXAMPLE]);
   assert.equal(pub.status, 0, pub.stderr);

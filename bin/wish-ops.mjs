@@ -9,7 +9,7 @@ const PUBLIC_PAGE = 'https://nata2627.github.io/wish-ops/web/';
 const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
 
 const USAGE = `Usage:
-  wish-ops build <wishlist.json> [--out dir] [--layout 2|4|6|9|12|16] [--cutout [--model u2net|u2netp]] [--preview] [--no-pdf]
+  wish-ops build <wishlist.json> [--out dir] [--layout 2|4|6|9|12|16] [--cutout [--model u2net|u2netp] [--stroke [px]]] [--preview] [--no-pdf]
   wish-ops validate <wishlist.json>
   wish-ops share <wishlist.json> [--base page-url]`;
 
@@ -21,6 +21,8 @@ const { positionals, values } = parseArgs({
     'no-pdf': { type: 'boolean', default: false },
     preview: { type: 'boolean', default: false },
     cutout: { type: 'boolean', default: false },
+    stroke: { type: 'boolean', default: false },
+    'stroke-px': { type: 'string' },
     model: { type: 'string', default: 'u2net' },
     base: { type: 'string', default: PUBLIC_PAGE },
     help: { type: 'boolean', short: 'h' },
@@ -40,7 +42,8 @@ try {
   } else if (command === 'build') {
     if (!['u2net', 'u2netp'].includes(values.model)) throw new Error(`--model must be u2net or u2netp, got "${values.model}"`);
     const layout = values.layout ? Number(values.layout) : undefined;
-    const result = await build(file, { out: values.out, layout, pdf: !values['no-pdf'], preview: values.preview, cutout: values.cutout, model: values.model });
+    const stroke = values['stroke-px'] !== undefined ? Number(values['stroke-px']) : (values.stroke ? 8 : undefined);
+    const result = await build(file, { out: values.out, layout, pdf: !values['no-pdf'], preview: values.preview, cutout: values.cutout, stroke, model: values.model });
     console.log(Object.values(result).join('\n'));
   } else if (command === 'share') {
     const url = new URL(values.base);

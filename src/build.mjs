@@ -122,11 +122,18 @@ export async function writePdf(html, file, page, { previewFile = null, log = () 
   }
 }
 
-export async function build(file, { out = 'output', layout, pdf = true, preview = false, cutout = false, model, log = console.error } = {}) {
+export async function build(file, { out = 'output', layout, pdf = true, preview = false, cutout = false, stroke, model, log = console.error } = {}) {
   const wishlist = await readWishlist(file);
   const theme = loadTheme(wishlist.theme ?? 'sage-collage');
   let images = await embedImages(wishlist, dirname(resolve(file)), { log });
-  if (cutout) images = { ...images, ...cutoutImages(images, { model, cacheDir: join(out, '.cutout'), log }) };
+  if (cutout) {
+    const skipCutout = new Set(wishlist.items.filter((item) => item.cutout === false).map((item) => item.id));
+    const toCut = Object.fromEntries(Object.entries(images).filter(([id]) => !skipCutout.has(id)));
+    const themeStroke = theme.config.stroke ?? {};
+    const strokePx = stroke === undefined ? (themeStroke.px ?? 0) : stroke;
+    const strokeColor = themeStroke.color ?? '#fffaf4';
+    images = { ...images, ...cutoutImages(toCut, { model, stroke: strokePx, strokeColor, cacheDir: join(out, '.cutout'), log }) };
+  }
   const html = render(wishlist, { theme, strings: loadStrings(wishlist.locale), layout, images });
   await mkdir(out, { recursive: true });
   const name = basename(file, extname(file));
